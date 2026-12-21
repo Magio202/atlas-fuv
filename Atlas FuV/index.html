@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas FuV — Réseau Relationnel 3D &amp; Matrice SEALs (Live Sheets)</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: rgba(13, 17, 26, 0.90);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eef2f7;
+      --muted: #8b95a5;
+      --amber: #e59a4c;
+      --green: #34b378;
+      --blue: #4ea8de;
+      --red: #d9534f;
+      --gold: #facc15;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 35%, #121826 0%, var(--bg) 70%);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+    #scene-wrap { position: fixed; inset: 0; cursor: grab; }
+    #scene-wrap:active { cursor: grabbing; }
+
+    /* Vue 2D Matrice SEALs (activée uniquement en mode 2D) */
+    #matrix2d-wrap {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 86px 22px 62px;
+      background: radial-gradient(circle at 50% 40%, #121826 0%, #07090e 75%);
+      z-index: 10;
+    }
+    #matrix2d-wrap.active { display: flex; }
+    .matrix-layout {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 1140px;
+      height: 100%;
+      max-height: 580px;
+      align-items: stretch;
+    }
+    .matrix-box {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: rgba(12, 16, 24, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px 42px 44px 56px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    #seals-side-legend {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      width: 256px;
+      flex-shrink: 0;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 15px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      overflow-y: auto;
+    }
+    #matrix2d-wrap.active #seals-side-legend { display: flex; }
+    .side-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--amber);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+    .side-sub {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .side-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #dce3ec;
+    }
+    .side-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 2px;
+      border: 1px solid rgba(255,255,255,0.45);
+    }
+    .side-swatch.dashed { border-style: dashed; }
+    .side-note {
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: var(--muted);
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 8px 9px;
+      margin-top: auto;
+    }
+    .matrix-grid {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-left: 1.5px solid rgba(148, 163, 184, 0.5);
+      border-bottom: 1.5px solid rgba(148, 163, 184, 0.5);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+    .quad {
+      position: relative;
+      padding: 12px 14px;
+      border: 1px dashed rgba(148, 163, 184, 0.16);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.42);
+      pointer-events: none;
+    }
+    .quad-tl { background: rgba(78, 168, 222, 0.04); }
+    .quad-tr { background: rgba(52, 179, 120, 0.05); text-align: right; }
+    .quad-bl { background: rgba(148, 163, 184, 0.03); display: flex; align-items: flex-end; }
+    .quad-br { background: rgba(217, 83, 79, 0.06); display: flex; align-items: flex-end; justify-content: flex-end; text-align: right; }
+    .axis-label-x {
+      position: absolute; bottom: -32px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .axis-label-y {
+      position: absolute; left: -48px; top: 50%; transform: translateY(-50%) rotate(-90deg);
+      font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+    }
+    #linksSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+    .bolt-2d {
+      position: absolute; transform: translate(-50%, 50%);
+      background: #141923; border: 1.5px solid #facc15; color: #facc15;
+      font-size: 12px; width: 24px; height: 24px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 4; cursor: pointer;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+    }
+    .bubble-2d {
+      position: absolute; transform: translate(-50%, 50%);
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.75); color: #090c12;
+      font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 5; transition: transform 0.15s ease;
+    }
+    .bubble-2d:hover { transform: translate(-50%, 50%) scale(1.14); z-index: 7; }
+    .bubble-2d.pending { color: #e2e8f0; border-style: dashed; }
+
+    /* HUD sobre et exécutif */
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 20;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(14px);
+      pointer-events: auto; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .title-box h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.03em; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
+    .title-box p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sync-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3);
+    }
+    .sync-badge.live { background: rgba(52, 179, 120, 0.2); color: #86efac; border-color: rgba(52, 179, 120, 0.5); }
+    .sync-badge.err { background: rgba(217, 83, 79, 0.2); color: #fca5a5; border-color: rgba(217, 83, 79, 0.45); }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button, select {
+      background: rgba(25, 32, 46, 0.9); color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { border-color: rgba(229, 154, 76, 0.6); }
+    button.active { background: var(--amber); color: #090c12; border-color: var(--amber); }
+
+    .legend {
+      position: fixed; bottom: 14px; left: 14px; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted);
+    }
+    .leg-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .line-pos { width: 18px; height: 1.5px; background: #e6c068; }
+    .line-conf { width: 18px; height: 0; border-top: 1.5px dashed var(--red); }
+    .hint-bar { position: fixed; bottom: 14px; right: 14px; z-index: 20; font-size: 11px; color: var(--muted); }
+
+    /* Panneau latéral */
+    .inspector {
+      position: fixed; top: 78px; right: 14px; width: 350px; max-width: calc(100vw - 28px);
+      max-height: calc(100vh - 112px); overflow-y: auto; z-index: 30; display: none;
+    }
+    .inspector.open { display: block; }
+    .inspector h2 { font-size: 18px; font-weight: 700; color: #f8fafc; }
+    .meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .block {
+      background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px; padding: 10px 12px; margin-bottom: 9px;
+    }
+    .block-easy { border-left: 3px solid var(--green); background: rgba(52, 179, 120, 0.06); }
+    .block-hard { border-left: 3px solid var(--red); background: rgba(217, 83, 79, 0.07); }
+    .block-title { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--amber); margin-bottom: 5px; }
+    .block-easy .block-title { color: #5ce1a3; }
+    .block-hard .block-title { color: #f48784; }
+    .block-text { font-size: 12.5px; line-height: 1.5; color: #dce3ec; }
+    .pill-tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      margin: 2px 4px 2px 0;
+    }
+    .pill-easy { background: rgba(52, 179, 120, 0.22); color: #86efac; border: 1px solid rgba(52, 179, 120, 0.4); }
+    .pill-hard { background: rgba(217, 83, 79, 0.22); color: #fca5a5; border: 1px solid rgba(217, 83, 79, 0.4); }
+    .close-btn { float: right; padding: 2px 8px; font-size: 11px; }
+  </style>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <div id="scene-wrap"></div>
+
+  <div id="matrix2d-wrap">
+    <div class="matrix-layout">
+      <div class="matrix-box">
+        <div class="matrix-grid" id="matrixGrid">
+          <svg id="linksSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          <div class="quad quad-tl">Haute Confiance &bull; Piliers humains</div>
+          <div class="quad quad-tr">Haute Confiance &bull; Haute Performance</div>
+          <div class="quad quad-bl">Faible Confiance &bull; Faible Performance</div>
+          <div class="quad quad-br">Vigilance Friction &bull; Haute Performance</div>
+          <span class="axis-label-y">Confiance (Trust) &rarr;</span>
+          <span class="axis-label-x">Performance (Terrain / Technique) &rarr;</span>
+        </div>
+      </div>
+
+      <aside id="seals-side-legend" aria-label="Légende Matrice SEALs">
+        <div class="side-title">Légende Matrice SEALs</div>
+        <div class="side-sub">Couleur des bulles (profil / posture)</div>
+        <div id="dynamicLegendColors" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+        <div class="side-sub">Liaisons</div>
+        <div class="side-row"><span class="line-pos" style="margin-top:6px;flex-shrink:0"></span><div>Lien positif / affinité d'équipe</div></div>
+        <div class="side-row"><span class="line-conf" style="margin-top:6px;flex-shrink:0"></span><div>&#9889; Friction déduite (à surveiller)</div></div>
+
+        <div class="side-note">
+          <strong>Position 2D :</strong> X = Performance terrain/technique, Y = Confiance (Trust). Clique sur une bulle pour ouvrir sa fiche.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="hud-top">
+    <div class="panel title-box">
+      <h1>Atlas FuV &mdash; Réseau Relationnel 3D <span class="sync-badge" id="syncBadge">Sync...</span></h1>
+      <p id="subStatus">17 profils officiels (16 FuV + CB) &bull; Filtre strict actif (DJ &rarr; MP)</p>
+    </div>
+    <div class="panel controls">
+      <button id="btn3D" class="active">Vue 3D</button>
+      <button id="btnSeals2D">Matrice SEALs (2D)</button>
+      <button id="btnPos" class="active">Liens positifs : ON</button>
+      <button id="btnConf" class="active">Conflits &#9889; : ON</button>
+      <select id="filterStatus">
+        <option value="all">Tous les profils</option>
+        <option value="confirmed">Profils actifs</option>
+        <option value="legacy">Cadres / anciens</option>
+        <option value="pending">&Agrave; pr&eacute;ciser</option>
+      </select>
+      <button id="btnSync" title="Recharger les données depuis Google Sheets">Actualiser Sheets</button>
+      <button id="btnReset">Recentrer</button>
+    </div>
+  </div>
+
+  <div class="panel legend">
+    <div class="leg-item"><span class="dot" style="background:#e59a4c"></span>Pilotage / moteur</div>
+    <div class="leg-item"><span class="dot" style="background:#4ea8de"></span>Régulation / cohésion</div>
+    <div class="leg-item"><span class="dot" style="background:#d9534f"></span>Vigilance friction</div>
+    <div class="leg-item"><span class="line-pos"></span>Lien positif (flux)</div>
+    <div class="leg-item"><span class="line-conf"></span>&#9889; Friction déduite</div>
+  </div>
+
+  <div class="panel hint-bar" id="hintBar">Glisser pour orbiter &bull; Molette pour zoomer &bull; Clic sur un n&oelig;ud pour la fiche</div>
+
+  <div class="panel inspector" id="inspector">
+    <button class="close-btn" id="closeInspector">&times;</button>
+    <h2 id="inspTitle"></h2>
+    <div class="meta" id="inspMeta"></div>
+    <div id="inspBody"></div>
+  </div>
+
+  <script>
+    // URL de ton Apps Script Web App (/exec)
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyQxsB4KSNKu7CjbyqMQlcmSGgs_CPPDJN5pqBtBcKMPb0Dk6B85NDm8wDwn04f6lGxjQ/exec";
+
+    // Base locale par défaut (instantanée, enrichie en direct par Google Sheets)
+    const BASE_PROFILES = [
+      { id: "MG", label: "Chef de spécialisation FuV", status: "confirmed", perf: 0.85, trust: 0.82, style: "fédérateur", color: 0xe59a4c, hex: "#e59a4c",
+        personality: "Présence fédératrice, tourné vers l'optimisation collective et l'ajustement direct.",
+        activates: "Les défis concrets, les plateaux techniques ambitieux, l'adhésion du groupe.",
+        tensions: "Les frictions non dites, les blocages administratifs, la sensation d'être isolé sur le cadre." },
+      { id: "MB", label: "Instructeur FuV", status: "confirmed", perf: 0.72, trust: 0.84, style: "structurant", color: 0x34b378, hex: "#34b378",
+        personality: "Méthodique, pragmatique et fiable, attaché au matériel et à la clarté d'exécution.",
+        activates: "Les ateliers bien préparés, la fiabilité des binômes, les tests terrain utiles.",
+        tensions: "L'improvisation floue, le manque de cadre, les changements de cap sans explication." },
+      { id: "LZ", label: "N°2 FuV / Instructeur", status: "legacy", perf: 0.74, trust: 0.80, style: "régulateur", color: 0x4ea8de, hex: "#4ea8de",
+        personality: "Calme, régulateur et rassurant, attentif à l'équilibre humain.",
+        activates: "Les échanges posés, la cohésion d'équipe, la résolution constructive.",
+        tensions: "Les postures dominantes ou cassantes, l'escalade verbale inutile." },
+      { id: "MP", label: "Instructeur FuV", status: "confirmed", perf: 0.70, trust: 0.76, style: "mobilisateur / taquin", color: 0xe6c068, hex: "#e6c068",
+        personality: "Posé, direct, humour taquin et spontané pour dédramatiser, capable de garder la tête froide quand ça chauffe.",
+        activates: "Une équipe qui avance, une communication franche, des objectifs nets et un cap concret.",
+        tensions: "L'éparpillement collectif, le flou dans la communication et le manque d'anticipation quand la fatigue monte." },
+      { id: "FS", label: "Instructeur FuV", status: "legacy", perf: 0.75, trust: 0.70, style: "technique", color: 0xe6c068, hex: "#e6c068",
+        personality: "Discret, rigoureux et très orienté expertise technique.",
+        activates: "La précision, le respect du savoir-faire, les discussions de fond.",
+        tensions: "L'esbroufe, le bruit sans contenu, d'être poussé au premier plan sans préparation." },
+      { id: "LJ", label: "Instructeur FuV", status: "legacy", perf: 0.82, trust: 0.44, style: "tranchant", color: 0xd9534f, hex: "#d9534f",
+        personality: "Énergie forte, débit élevé, très orienté production et gestion des risques.",
+        activates: "L'action rapide, la franchise brute, les scénarios exigeants.",
+        tensions: "Les lenteurs, les tournures diplomatiques jugées molles, les remises en cause frontales." },
+      { id: "AV", label: "Instructeur FuV", status: "confirmed", perf: 0.63, trust: 0.68, style: "prudent / structurant", color: 0x4ea8de, hex: "#4ea8de",
+        personality: "Ancré dans le réel, prudent, attentif aux limites et au cadre.",
+        activates: "La sécurité opérationnelle, le bon sens terrain, la stabilité, la fiabilité en binôme.",
+        tensions: "La précipitation, l'idéalisme déconnecté du terrain, les échanges externes flous." },
+      { id: "SM", label: "Instructeur FuV", status: "confirmed", perf: 0.62, trust: 0.78, style: "binôme / structurant", color: 0x4ea8de, hex: "#4ea8de",
+        personality: "Pédagogue, collaboratif et attentif à la dynamique de binôme.",
+        activates: "La transmission claire, l'anticipation, la confiance mutuelle, la valorisation collective.",
+        tensions: "L'effacement forcé, le manque d'anticipation, les rapports de force d'ego." },
+      { id: "HP", label: "Instructeur FuV", status: "confirmed", perf: 0.74, trust: 0.72, style: "réactif / structurant", color: 0xe59a4c, hex: "#e59a4c",
+        personality: "Réactif, structuré dans l'action, orienté solutions, humour et autodérision.",
+        activates: "L'efficacité, l'autonomie cadrée, la transparence, la résolution directe.",
+        tensions: "Les réunions stériles, le manque de visibilité sur l'avancement des projets." },
+      { id: "PE", label: "Instructeur FuV", status: "legacy", perf: 0.56, trust: 0.62, style: "discret", color: 0x8b95a5, hex: "#8b95a5",
+        personality: "Profil réservé, à observer dans la durée pour cerner ses leviers.",
+        activates: "Un cadre clair et des repères simples.",
+        tensions: "La pression soudaine ou l'exposition publique." },
+      { id: "CB", label: "Officier encadrant", status: "legacy", perf: 0.78, trust: 0.52, style: "directif", color: 0xd9534f, hex: "#d9534f",
+        personality: "Engagé, physique, orienté cap et exigence.",
+        activates: "L'ambition, l'engagement fort, les projets structurants.",
+        tensions: "La distance perçue, les malentendus sur l'accessibilité." },
+      { id: "AF", label: "Membre FuV", status: "confirmed", perf: 0.60, trust: 0.65, style: "structurant", color: 0x34b378, hex: "#34b378",
+        personality: "Orienté terrain, matériel et rigueur technique, cherche le compromis.",
+        activates: "La précision, la franchise directe, un cadre clair et des consignes nettes.",
+        tensions: "Le flou, la dispersion, les partenariats externes jugés peu concrets." },
+      { id: "KC", label: "Membre FuV", status: "confirmed", perf: 0.64, trust: 0.66, style: "structurant", color: 0x34b378, hex: "#34b378",
+        personality: "Volontaire, pragmatique, aime structurer le matériel et tester sur le terrain.",
+        activates: "La franchise directe, la fiabilité des engagements, le soutien collectif.",
+        tensions: "Les partenariats externes, le manque de clarté ou d'engagement." },
+      { id: "CG", label: "Membre FuV", status: "confirmed", perf: 0.61, trust: 0.67, style: "fédérateur", color: 0xe59a4c, hex: "#e59a4c",
+        personality: "Fédérateur, tourné vers la communication, la relève et les échanges externes.",
+        activates: "La bonne humeur, l'autonomie, la cohésion d'équipe, les instructions feu réel.",
+        tensions: "Le manque de communication entre canaux." },
+      { id: "FB", label: "Membre FuV", status: "confirmed", perf: 0.59, trust: 0.65, style: "fédérateur / externe", color: 0xe59a4c, hex: "#e59a4c",
+        personality: "Spontané, fédérateur, à l'aise en partenariat externe et transmission.",
+        activates: "La bonne humeur, la fluidité relationnelle, l'adaptation terrain.",
+        tensions: "Les contraintes administratives et la coordination lourde." },
+      { id: "JL", label: "Membre FuV", status: "confirmed", perf: 0.63, trust: 0.64, style: "innovant / terrain", color: 0xe6c068, hex: "#e6c068",
+        personality: "Curieux, orienté veille technique, expérimentation et terrain brut.",
+        activates: "Tester vite sur le terrain, l'innovation, les FoCo multi-jours.",
+        tensions: "La coordination lourde, les plannings et le suivi administratif." },
+      { id: "LM", label: "Membre FuV", status: "pending", perf: 0.38, trust: 0.48, style: "à préciser", color: 0x5c6675, hex: "#5c6675",
+        personality: "Profil en cours de caractérisation.", activates: "À préciser.", tensions: "À préciser." }
+    ];
+
+    let PROFILES = JSON.parse(JSON.stringify(BASE_PROFILES));
+    let profileMap = Object.fromEntries(PROFILES.map(p => [p.id, p]));
+
+    const LINKS = [
+      { a: "MG", b: "LZ", type: "pos", reason: "Binôme de régulation et de pilotage." },
+      { a: "MG", b: "MB", type: "pos", reason: "Complémentarité vision / exécution." },
+      { a: "MG", b: "HP", type: "pos", reason: "Dynamique et réactivité terrain." },
+      { a: "LZ", b: "MP", type: "pos", reason: "Stabilité et cohésion du groupe." },
+      { a: "LJ", b: "SM", type: "pos", reason: "Binôme historique terrain / pédagogie." },
+      { a: "HP", b: "FS", type: "pos", reason: "Réactivité et rigueur technique." },
+      { a: "MP", b: "MB", type: "pos", reason: "Clarté de cadre et efficacité terrain." },
+      { a: "SM", b: "AV", type: "pos", reason: "Transmission calme et sécurité." },
+      { a: "KC", b: "MB", type: "pos", reason: "Duo matériel / cadre structuré." },
+      { a: "CG", b: "FB", type: "pos", reason: "Binôme communication & partenaires externes." },
+      { a: "LJ", b: "MG", type: "conflict", reason: "Tonalité tranchante vs recherche d'adhésion." },
+      { a: "LJ", b: "LZ", type: "conflict", reason: "Impact frontal vs régulation calme." },
+      { a: "LJ", b: "MB", type: "conflict", reason: "Urgence/rupture vs besoin de cadre structuré." },
+      { a: "CB", b: "AV", type: "conflict", reason: "Pression/cap direct vs prudence et limites." },
+      { a: "CB", b: "SM", type: "conflict", reason: "Posture directive vs dynamique collaborative." }
+    ];
+
+    let is2D = false;
+    let showPos = true;
+    let showConf = true;
+    let statusFilter = "all";
+
+    const sceneWrap = document.getElementById("scene-wrap");
+    const matrix2dWrap = document.getElementById("matrix2d-wrap");
+    const matrixGrid = document.getElementById("matrixGrid");
+    const linksSvg = document.getElementById("linksSvg");
+    const inspector = document.getElementById("inspector");
+    const syncBadge = document.getElementById("syncBadge");
+    const subStatus = document.getElementById("subStatus");
+
+    function isVisible(p) {
+      return statusFilter === "all" || p.status === statusFilter;
+    }
+
+    // --- SYNCHRONISATION LIVE AVEC GOOGLE SHEETS ---
+    function colorFromRole(roleStr, fallbackColor, fallbackHex) {
+      const r = (roleStr || "").toLowerCase();
+      if (r.includes("fédérer") || r.includes("moteur")) return { color: 0xe59a4c, hex: "#e59a4c" };
+      if (r.includes("structur") || r.includes("cadre")) return { color: 0x34b378, hex: "#34b378" };
+      if (r.includes("régulat") || r.includes("calme")) return { color: 0x4ea8de, hex: "#4ea8de" };
+      if (r.includes("tranchant") || r.includes("directif") || r.includes("risque")) return { color: 0xd9534f, hex: "#d9534f" };
+      if (r.includes("lancer") || r.includes("technique") || r.includes("pointu")) return { color: 0xe6c068, hex: "#e6c068" };
+      return { color: fallbackColor, hex: fallbackHex };
+    }
+
+    async function syncFromSheets() {
+      syncBadge.textContent = "Sync...";
+      syncBadge.className = "sync-badge";
+      try {
+        const res = await fetch(SCRIPT_URL + "?t=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error(data && data.error ? data.error : "Format JSON invalide");
+
+        // 1. Appliquer les réponses du premier questionnaire (Réponses_Questionnaire)
+        const q1 = Array.isArray(data.reponses) ? data.reponses : [];
+        let q1Count = 0;
+        q1.forEach(row => {
+          let id = String(row.Initiales || "").trim().toUpperCase();
+          if (id === "DJ") id = "MP"; // Attribution confirmée
+          const p = profileMap[id];
+          if (!p) return;
+          q1Count++;
+          p.status = "confirmed";
+          if (row.Q5_Role) {
+            const c = colorFromRole(row.Q5_Role, p.color, p.hex);
+            if (p.id !== "LJ" && p.id !== "CB") { p.color = c.color; p.hex = c.hex; }
+          }
+          if (!p._hasSynthese) {
+            if (row.Q8_Binome) p.activates = `En binôme : ${row.Q8_Binome}` + (row.Q12_Fatigue ? ` | Besoin fatigue : ${row.Q12_Fatigue}` : "");
+            if (row.Q4_Rejet) p.tensions = `Rejet / friction : ${row.Q4_Rejet}` + (row.Q10_A_Changer ? ` | À améliorer : ${row.Q10_A_Changer}` : "");
+            if (row.Q9_Point_Fort) p.personality = `Point fort : ${row.Q9_Point_Fort}` + (row.Q11_Hors_Pro ? ` | Hors-pro : ${row.Q11_Hors_Pro}` : "");
+          }
+        });
+
+        // Helper pour normaliser un score IA (1..5 ou 0..1)
+        function normScore_(v) {
+          const n = Number(String(v ?? "").replace(",", "."));
+          if (!Number.isFinite(n) || n <= 0) return null;
+          if (n <= 1) return Math.max(0.05, Math.min(0.98, n));
+          if (n <= 5) return Math.max(0.05, Math.min(0.98, n / 5));
+          return null;
+        }
+
+        // Réinitialiser les métriques de sync avant recalcul
+        PROFILES.forEach(p => {
+          const base = BASE_PROFILES.find(b => b.id === p.id);
+          p._basePerf = base ? base.perf : p.perf;
+          p._baseTrust = base ? base.trust : p.trust;
+          p.evalCount = 0;
+          p._rawPerf = null;
+          p._rawTrust = null;
+          p.aiPerf = null;
+          p.aiTrust = null;
+        });
+
+        // 2. Agrégation pondérée des évaluations croisées (Evaluation_Croisee_MG_LZ)
+        const evals = Array.isArray(data.evals) ? data.evals : [];
+        const scores = {};
+        evals.forEach(ev => {
+          const target = String(ev.Cible || "").trim().toUpperCase();
+          if (!profileMap[target]) return;
+          if (!scores[target]) scores[target] = { perf: [], trust: [], evaluators: new Set(), activates: [], tensions: [] };
+          const pf = Number(ev.Perf_1_5);
+          const tr = Number(ev.Confiance_1_5);
+          if (pf >= 1 && pf <= 5) scores[target].perf.push(pf / 5);
+          if (tr >= 1 && tr <= 5) scores[target].trust.push(tr / 5);
+          if (ev.Evaluateur) scores[target].evaluators.add(String(ev.Evaluateur).trim().toUpperCase());
+          if (ev.Active_Positif) scores[target].activates.push(`${ev.Evaluateur}: ${ev.Active_Positif}`);
+          if (ev.Fait_Serrer) scores[target].tensions.push(`${ev.Evaluateur}: ${ev.Fait_Serrer}`);
+        });
+
+        let evalCount = 0;
+        Object.keys(scores).forEach(id => {
+          const p = profileMap[id];
+          const s = scores[id];
+          const count = Math.max(s.evaluators.size, s.perf.length, s.trust.length);
+          p.evalCount = count;
+          if (s.perf.length) p._rawPerf = s.perf.reduce((a, b) => a + b, 0) / s.perf.length;
+          if (s.trust.length) p._rawTrust = s.trust.reduce((a, b) => a + b, 0) / s.trust.length;
+
+          // Garde-fou / pondération : si 1 seul évaluateur, on conserve 45% du socle de base pour éviter les extrêmes
+          const weight = count <= 1 ? 0.55 : Math.min(1, 0.7 + (count - 2) * 0.15);
+          if (p._rawPerf !== null) p.perf = p._basePerf * (1 - weight) + p._rawPerf * weight;
+          if (p._rawTrust !== null) p.trust = p._baseTrust * (1 - weight) + p._rawTrust * weight;
+
+          if (!p._hasSynthese) {
+            if (s.activates.length) p.activates = s.activates.join(" • ");
+            if (s.tensions.length) p.tensions = s.tensions.join(" • ");
+          }
+          evalCount++;
+        });
+
+        // 3. Priorité absolue à la synthèse psychologique IA (Synthese_IA) + scores IA optionnels
+        const syntheses = Array.isArray(data.syntheses) ? data.syntheses : [];
+        let synCount = 0;
+        syntheses.forEach(syn => {
+          let id = String(syn.ID || "").trim().toUpperCase();
+          if (id === "DJ") id = "MP";
+          const p = profileMap[id];
+          if (!p) return;
+          p._hasSynthese = true;
+          p.status = "confirmed";
+          if (syn.Personnalite) p.personality = syn.Personnalite;
+          if (syn.Active_Positif) p.activates = syn.Active_Positif;
+          if (syn.Fait_Serrer) p.tensions = syn.Fait_Serrer;
+          if (syn.Notes_IA) p.aiNotes = syn.Notes_IA;
+          if (syn.Facile_Avec) p.aiEasy = syn.Facile_Avec;
+          if (syn.Difficile_Avec) p.aiHard = syn.Difficile_Avec;
+
+          const perfIA = normScore_(syn.Perf_IA);
+          const trustIA = normScore_(syn.Trust_IA);
+          p.aiPerf = perfIA;
+          p.aiTrust = trustIA;
+
+          // Combinaison pondérée : notes croisées (pondérées par nb d'évaluateurs) + lecture IA (35%)
+          if (perfIA !== null) {
+            const baseP = p._rawPerf !== null ? p.perf : p._basePerf;
+            const iaW = p.evalCount >= 3 ? 0.25 : 0.35;
+            p.perf = baseP * (1 - iaW) + perfIA * iaW;
+          }
+          if (trustIA !== null) {
+            const baseT = p._rawTrust !== null ? p.trust : p._baseTrust;
+            const iaW = p.evalCount >= 3 ? 0.25 : 0.35;
+            p.trust = baseT * (1 - iaW) + trustIA * iaW;
+          }
+          synCount++;
+        });
+
+        rebuild3DPositionsAndColors();
+        applyVisibility();
+
+        const nowStr = new Date().toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" });
+        syncBadge.textContent = `LIVE ${nowStr}`;
+        syncBadge.className = "sync-badge live";
+        subStatus.textContent = `17 profils officiels • ${q1Count} réponses Q1 • ${evalCount} profils évalués MG/LZ`;
+      } catch (err) {
+        syncBadge.textContent = "Hors-ligne / Snapshot";
+        syncBadge.className = "sync-badge err";
+        console.warn("Sync Sheets indisponible (ajoute doGet dans Apps Script):", err);
+      }
+    }
+
+    function openInspector(p) {
+      const rel = LINKS.filter(l => l.a === p.id || l.b === p.id);
+      const posLinks = rel.filter(l => l.type === "pos");
+      const confLinks = rel.filter(l => l.type === "conflict");
+
+      const easyHtml = posLinks.length
+        ? posLinks.map(l => {
+            const other = l.a === p.id ? l.b : l.a;
+            return `<div style="margin-bottom:5px;"><span class="pill-tag pill-easy">${other}</span>${l.reason}</div>`;
+          }).join("")
+        : "Aucune affinité forte encore renseignée.";
+
+      const hardHtml = confLinks.length
+        ? confLinks.map(l => {
+            const other = l.a === p.id ? l.b : l.a;
+            return `<div style="margin-bottom:5px;"><span class="pill-tag pill-hard">⚡ ${other}</span>${l.reason}</div>`;
+          }).join("")
+        : "Aucune friction marquée déduite à ce stade.";
+
+      document.getElementById("inspTitle").textContent = p.id;
+      const evTxt = p.evalCount ? `${p.evalCount} éval.` : "socle initial";
+      const iaScoreTxt = (p.aiPerf !== null || p.aiTrust !== null)
+        ? ` • IA ${p.aiPerf !== null ? Math.round(p.aiPerf * 100) + "%" : "—"}/${p.aiTrust !== null ? Math.round(p.aiTrust * 100) + "%" : "—"}`
+        : "";
+      document.getElementById("inspMeta").textContent = `${p.label} • ${evTxt}${iaScoreTxt} (${p.status})`;
+      document.getElementById("inspBody").innerHTML = `
+        <div class="block block-easy">
+          <div class="block-title">Collaboration facile avec (${posLinks.length})</div>
+          <div class="block-text">${easyHtml}</div>
+        </div>
+        <div class="block block-hard">
+          <div class="block-title">Collaboration difficile / friction &#9889; (${confLinks.length})</div>
+          <div class="block-text">${hardHtml}</div>
+        </div>
+        <div class="block"><div class="block-title">Personnalité (synthèse psy IA)</div><div class="block-text">${p.personality}</div></div>
+        <div class="block"><div class="block-title">Drivers positifs / Ce qui l'active</div><div class="block-text">${p.activates}</div></div>
+        <div class="block"><div class="block-title">Drivers négatifs / Ce qui le fait serrer</div><div class="block-text">${p.tensions}</div></div>
+        ${p.aiNotes ? `<div class="block"><div class="block-title">Lecture croisée &amp; écarts (IA)</div><div class="block-text">${p.aiNotes}</div></div>` : ""}
+      `;
+      inspector.classList.add("open");
+    }
+
+
+    function renderDynamicLegend() {
+      const container = document.getElementById("dynamicLegendColors");
+      if (!container) return;
+      const groups = [
+        { hex: "#e59a4c", label: "Ambre / Orange", desc: "Pilotage & moteur", ids: [] },
+        { hex: "#34b378", label: "Vert", desc: "Structurant & cadre", ids: [] },
+        { hex: "#4ea8de", label: "Bleu", desc: "Régulation & binômes", ids: [] },
+        { hex: "#e6c068", label: "Or / Jaune", desc: "Expertise & mobilisation", ids: [] },
+        { hex: "#d9534f", label: "Rouge", desc: "Vigilance friction / cap direct", ids: [] },
+        { hex: "#8b95a5", label: "Gris clair", desc: "Discret / à observer", ids: [] },
+        { hex: "#5c6675", label: "Contour pointillé", desc: "À préciser / évaluer", dashed: true, ids: [] }
+      ];
+      PROFILES.forEach(p => {
+        if (!isVisible(p)) return;
+        const g = (p.status === "pending")
+          ? groups.find(x => x.dashed)
+          : groups.find(x => x.hex.toLowerCase() === (p.hex || "").toLowerCase());
+        if (g) g.ids.push(p.id);
+      });
+      container.innerHTML = groups
+        .filter(g => g.ids.length > 0)
+        .map(g => `
+          <div class="side-row">
+            <span class="side-swatch${g.dashed ? " dashed" : ""}" style="background:${g.hex}"></span>
+            <div><strong>${g.label} :</strong> ${g.desc} (${g.ids.join(", ")})</div>
+          </div>
+        `).join("");
+    }
+
+    function render2D() {
+      renderDynamicLegend();
+      matrixGrid.querySelectorAll(".bubble-2d, .bolt-2d").forEach(el => el.remove());
+      linksSvg.innerHTML = "";
+      const coords = {};
+      PROFILES.forEach(p => {
+        if (!isVisible(p)) return;
+        coords[p.id] = {
+          xPct: Math.max(6, Math.min(94, p.perf * 100)),
+          yPct: Math.max(8, Math.min(92, p.trust * 100))
+        };
+      });
+      LINKS.forEach(l => {
+        if (!coords[l.a] || !coords[l.b]) return;
+        if (l.type === "pos" && !showPos) return;
+        if (l.type === "conflict" && !showConf) return;
+        const A = coords[l.a], B = coords[l.b];
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", A.xPct * 10); line.setAttribute("y1", (100 - A.yPct) * 10);
+        line.setAttribute("x2", B.xPct * 10); line.setAttribute("y2", (100 - B.yPct) * 10);
+        if (l.type === "conflict") {
+          line.setAttribute("stroke", "#d9534f"); line.setAttribute("stroke-width", "2.4"); line.setAttribute("stroke-dasharray", "10 8");
+        } else {
+          line.setAttribute("stroke", "#e6c068"); line.setAttribute("stroke-width", "1.8"); line.setAttribute("opacity", "0.55");
+        }
+        linksSvg.appendChild(line);
+        if (l.type === "conflict") {
+          const badge = document.createElement("button");
+          badge.className = "bolt-2d";
+          badge.textContent = "⚡";
+          badge.style.left = `${(A.xPct + B.xPct) / 2}%`;
+          badge.style.bottom = `${(A.yPct + B.yPct) / 2}%`;
+          badge.title = `${l.a} ⚡ ${l.b} : ${l.reason}`;
+          badge.addEventListener("click", () => openInspector(profileMap[l.a]));
+          matrixGrid.appendChild(badge);
+        }
+      });
+      PROFILES.forEach(p => {
+        if (!coords[p.id]) return;
+        const b = document.createElement("div");
+        b.className = "bubble-2d" + (p.status === "pending" ? " pending" : "");
+        b.textContent = p.id;
+        b.style.background = p.hex;
+        b.style.left = `${coords[p.id].xPct}%`;
+        b.style.bottom = `${coords[p.id].yPct}%`;
+        b.addEventListener("click", () => openInspector(p));
+        matrixGrid.appendChild(b);
+      });
+    }
+
+    let scene, camera, renderer, nodeMeshes = {}, linkItems = [], pulses = [];
+    let camDistance = 15.5, yaw = 0.35, pitch = 0.22, isDragging = false, prevX = 0, prevY = 0, dragDist = 0;
+
+    function makeLabelSprite(text) {
+      const c = document.createElement("canvas");
+      c.width = 160; c.height = 64;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#eef2f7";
+      ctx.font = "600 28px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 80, 33);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      sp.scale.set(1.65, 0.66, 1);
+      return sp;
+    }
+
+    function makeBoltSprite() {
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(64, 64, 18, 64, 64, 60);
+      g.addColorStop(0, "rgba(250, 204, 21, 0.55)");
+      g.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#161b26"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(64, 64, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(71, 34); ctx.lineTo(44, 68); ctx.lineTo(62, 68);
+      ctx.lineTo(56, 95); ctx.lineTo(84, 59); ctx.lineTo(66, 59);
+      ctx.closePath(); ctx.fill();
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+      sp.scale.set(0.95, 0.95, 1);
+      sp.renderOrder = 10;
+      return sp;
+    }
+
+    function rebuild3DPositionsAndColors() {
+      if (!renderer) return;
+      PROFILES.forEach((p, i) => {
+        const m = nodeMeshes[p.id];
+        if (!m) return;
+        m.material.color.setHex(p.color);
+        if (m.userData.ring) m.userData.ring.material.color.setHex(p.color);
+        const tierR = p.status === "confirmed" ? 3.2 : (p.status === "legacy" ? 5.4 : 7.4);
+        const angle = (i / PROFILES.length) * Math.PI * 2;
+        const y = p.status === "confirmed" ? 1.1 : (p.status === "legacy" ? (i % 2 === 0 ? 0.1 : -0.6) : -1.8);
+        m.position.set(Math.cos(angle) * tierR, y, Math.sin(angle) * tierR);
+      });
+      linkItems.forEach(({ link, line, bolt }) => {
+        const A = nodeMeshes[link.a].position;
+        const B = nodeMeshes[link.b].position;
+        const mid = A.clone().add(B).multiplyScalar(0.5);
+        mid.y += link.type === "pos" ? 0.75 : -0.45;
+        const curve = new THREE.QuadraticBezierCurve3(A.clone(), mid, B.clone());
+        line.geometry.setFromPoints(curve.getPoints(32));
+        if (link.type === "conflict") line.computeLineDistances();
+        if (bolt) bolt.position.copy(mid);
+        const pulseObj = pulses.find(pp => pp.link === link);
+        if (pulseObj) pulseObj.curve = curve;
+      });
+    }
+
+    function init3D() {
+      if (typeof THREE === "undefined") return;
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x07090e, 0.032);
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      sceneWrap.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0x9fb3c8, 0.65));
+      const key = new THREE.DirectionalLight(0xfff1dc, 1.4);
+      key.position.set(10, 14, 10);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0x4ea8de, 0.7);
+      rim.position.set(-12, -6, -10);
+      scene.add(rim);
+
+      const grid = new THREE.PolarGridHelper(9.5, 8, 4, 64, 0x263244, 0x151c27);
+      grid.position.y = -4.2;
+      scene.add(grid);
+
+      const pGeo = new THREE.BufferGeometry();
+      const pCoords = new Float32Array(420 * 3);
+      for (let i = 0; i < 420 * 3; i++) pCoords[i] = (Math.random() - 0.5) * 32;
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pCoords, 3));
+      scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x64748b, size: 0.06, transparent: true, opacity: 0.45 })));
+
+      PROFILES.forEach((p, i) => {
+        const radius = p.status === "confirmed" ? 0.44 : (p.status === "legacy" ? 0.36 : 0.29);
+        const geo = new THREE.SphereGeometry(radius, 32, 32);
+        const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.28, metalness: 0.55 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = { profile: p };
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(radius * 1.32, radius * 1.44, 32),
+          new THREE.MeshBasicMaterial({ color: p.color, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+        );
+        mesh.add(ring);
+        mesh.userData.ring = ring;
+
+        const label = makeLabelSprite(p.id);
+        label.position.set(0, radius + 0.55, 0);
+        mesh.add(label);
+
+        scene.add(mesh);
+        nodeMeshes[p.id] = mesh;
+      });
+
+      LINKS.forEach((l, idx) => {
+        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        let line, bolt = null;
+        if (l.type === "pos") {
+          line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe6c068, transparent: true, opacity: 0.45 }));
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+          scene.add(dot);
+          pulses.push({ curve: null, dot, offset: idx * 0.22, link: l });
+        } else {
+          line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: 0xef4444, dashSize: 0.35, gapSize: 0.22, transparent: true, opacity: 0.92 }));
+          bolt = makeBoltSprite();
+          scene.add(bolt);
+        }
+        scene.add(line);
+        linkItems.push({ link: l, line, bolt });
+      });
+
+      rebuild3DPositionsAndColors();
+
+      renderer.domElement.addEventListener("pointerdown", e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; dragDist = 0; });
+      window.addEventListener("pointerup", () => { isDragging = false; });
+      window.addEventListener("pointermove", e => {
+        if (!isDragging || is2D) return;
+        const dx = e.clientX - prevX, dy = e.clientY - prevY;
+        dragDist += Math.hypot(dx, dy);
+        yaw -= dx * 0.006;
+        pitch = Math.max(-1.05, Math.min(1.05, pitch + dy * 0.006));
+        prevX = e.clientX; prevY = e.clientY;
+      });
+      renderer.domElement.addEventListener("wheel", e => {
+        if (!is2D) camDistance = Math.max(7, Math.min(26, camDistance + e.deltaY * 0.01));
+      }, { passive: true });
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener("click", e => {
+        if (is2D || dragDist > 6) return;
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const visible = Object.values(nodeMeshes).filter(m => m.visible);
+        const hits = raycaster.intersectObjects(visible);
+        if (hits.length) openInspector(hits[0].object.userData.profile);
+      });
+    }
+
+    function applyVisibility() {
+      if (is2D) {
+        matrix2dWrap.classList.add("active");
+        sceneWrap.style.display = "none";
+        document.getElementById("hintBar").textContent = "Matrice SEALs 2D : légende à droite • clic sur une bulle ou un ⚡ pour inspecter";
+        render2D();
+        return;
+      }
+      matrix2dWrap.classList.remove("active");
+      sceneWrap.style.display = "block";
+      document.getElementById("hintBar").textContent = "Vue 3D : glisser pour orbiter • molette pour zoomer • clic pour la fiche";
+
+      if (!renderer) init3D();
+      Object.values(nodeMeshes).forEach(m => { m.visible = isVisible(m.userData.profile); });
+      linkItems.forEach(({ link, line, bolt }) => {
+        const ok = nodeMeshes[link.a].visible && nodeMeshes[link.b].visible;
+        const allowed = link.type === "pos" ? showPos : showConf;
+        line.visible = ok && allowed;
+        if (bolt) bolt.visible = ok && allowed;
+      });
+      pulses.forEach(p => {
+        p.dot.visible = showPos && nodeMeshes[p.link.a].visible && nodeMeshes[p.link.b].visible;
+      });
+    }
+
+    document.getElementById("btn3D").addEventListener("click", () => {
+      is2D = false;
+      document.getElementById("btn3D").classList.add("active");
+      document.getElementById("btnSeals2D").classList.remove("active");
+      applyVisibility();
+    });
+    document.getElementById("btnSeals2D").addEventListener("click", () => {
+      is2D = true;
+      document.getElementById("btnSeals2D").classList.add("active");
+      document.getElementById("btn3D").classList.remove("active");
+      applyVisibility();
+    });
+    document.getElementById("btnPos").addEventListener("click", e => {
+      showPos = !showPos;
+      e.target.textContent = `Liens positifs : ${showPos ? "ON" : "OFF"}`;
+      e.target.classList.toggle("active", showPos);
+      applyVisibility();
+    });
+    document.getElementById("btnConf").addEventListener("click", e => {
+      showConf = !showConf;
+      e.target.textContent = `Conflits ⚡ : ${showConf ? "ON" : "OFF"}`;
+      e.target.classList.toggle("active", showConf);
+      applyVisibility();
+    });
+    document.getElementById("filterStatus").addEventListener("change", e => { statusFilter = e.target.value; applyVisibility(); });
+    document.getElementById("btnSync").addEventListener("click", syncFromSheets);
+    document.getElementById("btnReset").addEventListener("click", () => { camDistance = 15.5; yaw = 0.35; pitch = 0.22; });
+    document.getElementById("closeInspector").addEventListener("click", () => inspector.classList.remove("open"));
+    window.addEventListener("resize", () => {
+      if (renderer) {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      if (is2D) render2D();
+    });
+
+    init3D();
+    applyVisibility();
+    syncFromSheets();
+    // Auto-rafraîchissement toutes les 60 secondes
+    setInterval(syncFromSheets, 60000);
+
+    let t = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      t += 0.008;
+      if (!is2D && renderer) {
+        camera.position.x = Math.sin(yaw) * Math.cos(pitch) * camDistance;
+        camera.position.y = Math.sin(pitch) * camDistance;
+        camera.position.z = Math.cos(yaw) * Math.cos(pitch) * camDistance;
+        camera.lookAt(0, 0, 0);
+
+        Object.values(nodeMeshes).forEach(m => {
+          if (m.userData.ring) m.userData.ring.lookAt(camera.position);
+        });
+        pulses.forEach(p => {
+          if (!p.dot.visible || !p.curve) return;
+          const pos = p.curve.getPoint((t * 0.45 + p.offset) % 1);
+          p.dot.position.copy(pos);
+        });
+        renderer.render(scene, camera);
+      }
+    }
+    animate();
+  </script>
+</body>
+</html>

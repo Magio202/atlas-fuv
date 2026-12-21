@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Évaluation Croisée FuV — MG &amp; LZ (Envoi par personne)</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151923;
+      --card-2: #1c2230;
+      --border: #2a3245;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #231814 0%, var(--bg) 45%, #07090d 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 40px;
+    }
+    .header {
+      background: rgba(21, 25, 35, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #ea580c, #f59e0b);
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 800; }
+    .brand p { font-size: 11px; color: var(--amber); font-weight: 600; }
+    .badge-step {
+      font-size: 11px; font-weight: 700; color: #fdba74;
+      background: var(--accent-soft); border: 1px solid rgba(249, 115, 22, 0.35);
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .progress-bg { width: 100%; height: 6px; background: #232a3b; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ea580c, #f59e0b); transition: width 0.25s ease; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .section-tag {
+      display: inline-block;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--amber); margin-bottom: 6px;
+    }
+    .sent-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700; color: #86efac;
+      background: var(--green-soft); border: 1px solid rgba(34, 197, 94, 0.4);
+      padding: 3px 9px; border-radius: 999px; margin-left: 8px;
+    }
+    h2 { font-size: 20px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
+    h3 { font-size: 15px; font-weight: 700; margin: 16px 0 8px; color: #fde68a; }
+    p.desc { font-size: 13px; line-height: 1.5; color: var(--muted); margin-bottom: 14px; }
+
+    .eval-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .eval-btn {
+      background: var(--card-2); border: 1.5px solid var(--border); color: var(--text);
+      padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .eval-btn.selected { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+
+    .member-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+    }
+    .pill {
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #10141d; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .pill.active { border-color: var(--accent); color: #fff; background: var(--accent-soft); }
+    .pill.sent { border-color: var(--green); color: #86efac; background: var(--green-soft); }
+    .pill.done { border-color: var(--blue); color: #7dd3fc; }
+
+    .q-group {
+      background: #10141d; border: 1px solid #242b3d; border-radius: 13px;
+      padding: 12px 13px; margin-bottom: 10px;
+    }
+    .q-label { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 8px; line-height: 1.35; }
+    .q-sub { font-size: 11px; color: var(--muted); margin-top: -4px; margin-bottom: 8px; }
+
+    .scale-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .scale-btn {
+      padding: 10px 4px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .scale-btn.selected { background: var(--accent); color: #0b0e14; border-color: var(--accent); }
+    .scale-hints { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 5px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: left;
+    }
+    .chip.selected { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+
+    textarea, input[type="text"] {
+      width: 100%; background: #0b0e14; border: 1px solid #2e374d; border-radius: 10px;
+      padding: 10px 12px; color: var(--text); font-size: 13px; font-family: inherit;
+      outline: none; resize: vertical; min-height: 62px;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    .nav-bar {
+      display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap;
+    }
+    .btn {
+      border: none; border-radius: 11px; padding: 12px 16px; font-size: 14px; font-weight: 800;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn-primary { background: linear-gradient(135deg, #ea580c, #f59e0b); color: #0b0e14; flex: 1; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--green); color: #0b0e14; flex: 1; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 26, 38, 0.96);
+      border: 1px solid var(--green);
+      color: #86efac;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      z-index: 50;
+      display: none;
+    }
+    .toast.show { display: block; animation: fadeUp 0.25s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .saved-toast { font-size: 11px; color: #86efac; text-align: center; margin-top: 6px; }
+    .error-msg {
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5; border-radius: 10px; padding: 9px 12px; font-size: 12px; margin-top: 10px;
+    }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .stat-box {
+      background: #10141d; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--amber); }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header" id="header" style="display:none;">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">🔥</div>
+          <div>
+            <h1>Évaluation Croisée — Spécialité FuV</h1>
+            <p id="evalLabel">Évaluateur : —</p>
+          </div>
+        </div>
+        <div class="badge-step" id="stepBadge">1 / 28</div>
+      </div>
+      <div class="progress-bg"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="card" id="appCard"></div>
+    <div class="saved-toast" id="savedToast">Sauvegarde auto + envoi direct par personne actifs ✓</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyQxsB4KSNKu7CjbyqMQlcmSGgs_CPPDJN5pqBtBcKMPb0Dk6B85NDm8wDwn04f6lGxjQ/exec";
+    const STORAGE_KEY = "fuv_eval_croisee_mg_lz_v3";
+
+    const MEMBERS = [
+      { id: "MG", role: "Chef de spécialisation FuV" },
+      { id: "LZ", role: "N°2 FuV / Instructeur" },
+      { id: "MP", role: "Instructeur FuV" },
+      { id: "FS", role: "Instructeur FuV" },
+      { id: "LJ", role: "Instructeur FuV" },
+      { id: "AV", role: "Instructeur FuV" },
+      { id: "SM", role: "Instructeur FuV" },
+      { id: "HP", role: "Instructeur FuV" },
+      { id: "PE", role: "Instructeur FuV" },
+      { id: "AF", role: "Instructeur FuV" },
+      { id: "KC", role: "Instructeur FuV" },
+      { id: "CG", role: "Instructeur FuV" },
+      { id: "FB", role: "Instructeur FuV" },
+      { id: "MB", role: "Instructeur FuV" },
+      { id: "JL", role: "Instructeur FuV" },
+      { id: "LM", role: "Instructeur FuV" },
+      { id: "CB", role: "Officier encadrant (hors 16)" }
+    ];
+
+    // BLOC 1 : 10 questions à choix pré-préparés par personne
+    const BLOCK1_QUESTIONS = [
+      { key: "perf", label: "1. Performance terrain / technique", sub: "Efficacité opérationnelle, maîtrise FuV, rigueur d'exécution.", type: "scale", low: "À développer", high: "Exemplaire" },
+      { key: "trust", label: "2. Confiance / fiabilité humaine (Trust)", sub: "Est-ce que tu lui confies un binôme, une mission et ta parole les yeux fermés ?", type: "scale", low: "Vigilance", high: "Totale" },
+      { key: "role", label: "3. Rôle naturel dominant", type: "choice", options: ["Moteur / Fédérateur", "Structurant / Cadre", "Régulateur / Calme", "Technique / Pointu", "Exécutant fiable", "Franc / Tranchant"] },
+      { key: "pressure", label: "4. Comportement sous pression ou en désaccord", type: "choice", options: ["Tranche frontalement", "Cherche le compromis", "Teste sur le terrain", "Encaisse en silence", "Suit la décision"] },
+      { key: "need", label: "5. Besoin clé pour bien fonctionner", type: "choice", options: ["Cadre strict", "Autonomie", "Reconnaissance", "Cohésion d'équipe", "Défi concret"] },
+      { key: "interservice", label: "6. Qualité relationnelle inter-services / partenaires", sub: "Capacité à maintenir de bonnes relations hors du cercle FuV.", type: "choice", options: ["Diplomate & liant", "Direct mais respectueux", "Réservé mais fiable", "Tend à créer des frictions", "À observer"] },
+      { key: "reliability", label: "7. Fiabilité sur les engagements & délais", type: "choice", options: ["Exemplaire", "Solide", "Variable", "À relancer souvent"] },
+      { key: "pedagogy", label: "8. Capacité de transmission & pédagogie", type: "choice", options: ["Excellente", "Bonne", "Correcte", "À développer"] },
+      { key: "fatigue", label: "9. Stabilité émotionnelle sous fatigue", type: "choice", options: ["Reste calme & lucide", "Se tend légèrement", "Monte vite dans les tours", "Se referme"] },
+      { key: "teamSpirit", label: "10. Alignement avec l'esprit de service & collectif", type: "choice", options: ["Porteur de l'équipe", "Suiveur positif", "Individualiste maîtrisé", "Risque pour le collectif"] }
+    ];
+
+    // BLOC 2 : 6 questions libres par personne
+    const BLOCK2_QUESTIONS = [
+      { key: "activates", label: "1. Ce qui l'active positivement", placeholder: "Ex : Défi concret, autonomie sur son bloc, reconnaissance..." },
+      { key: "tensions", label: "2. Ce qui le fait serrer / le met sous tension", placeholder: "Ex : Flou dans le cadre, réunions stériles, manque de franchise..." },
+      { key: "strength", label: "3. Son point fort indiscutable", placeholder: "En 1 phrase courte." },
+      { key: "blindspot", label: "4. Son principal point de vigilance / angle mort", placeholder: "En 1 phrase courte." },
+      { key: "partners", label: "5. Son attitude avec les partenaires externes / autres services", placeholder: "Comment il est perçu quand il représente le groupe." },
+      { key: "advice", label: "6. Un conseil concret pour mieux collaborer avec lui", placeholder: "Ce qui marche à coup sûr pour communiquer avec lui." }
+    ];
+
+    // BLOC 3 : 10 mises en situation « Qui tu mets ? »
+    const SCENARIOS = [
+      { id: "s1", title: "1. FoCo critique à monter en 48h", desc: "Tu dois monter une journée de formation continue en urgence : cadre, matériel et sécurité doivent être carrés sans faute." },
+      { id: "s2", title: "2. Binôme tendu / ambiance qui part en vrille", desc: "Deux instructeurs se crispent devant un groupe. Qui tu envoies pour calmer le jeu et recadrer sans casser la dynamique ?" },
+      { id: "s3", title: "3. Nouveau module technique à inventer & tester", desc: "Il faut imaginer un nouvel atelier FuV innovant tout en gardant une sécurité irréprochable." },
+      { id: "s4", title: "4. Journée très lourde / fatigue maximale", desc: "En fin de stage long, tout le monde est rincé. Sur qui tu t'appuies pour tenir la baraque jusqu'au bout ?" },
+      { id: "s5", title: "5. RETEX difficile après une erreur terrain", desc: "Un couac a eu lieu en exercice. À qui tu confies le débriefing pour que ce soit constructif, factuel et respectueux ?" },
+      { id: "s6", title: "6. Relation tendue avec un autre service / partenaire", desc: "Un désaccord existe avec un autre service ou une hiérarchie externe. Qui tu envoies pour apaiser, défendre l'intérêt commun et garder de bonnes relations ?" },
+      { id: "s7", title: "7. Représentation officielle auprès d'un partenaire externe", desc: "Tu dois envoyer quelqu'un porter l'image du service auprès d'une commune, d'un partenaire ou d'une école externe." },
+      { id: "s8", title: "8. Accueil et intégration d'un nouveau / jeune spécialiste", desc: "Un nouveau rejoint la spécialité FuV. À qui tu le confies en binôme pour qu'il progresse vite dans un climat de confiance ?" },
+      { id: "s9", title: "9. Coordonner un projet commun multi-services", desc: "Un projet implique plusieurs spécialités ou services différents (logistique, moyens, communication). Qui sait faire le lien entre tout le monde sans ego ?" },
+      { id: "s10", title: "10. Médiation humaine pour protéger la cohésion", desc: "Des non-dits s'installent et menacent l'entente du groupe au service de la population. Qui a la justesse humaine pour remettre les choses à plat proprement ?" }
+    ];
+
+    const state = loadState();
+
+    function defaultState() {
+      const profiles = {};
+      const sentMembers = {};
+      MEMBERS.forEach(m => {
+        profiles[m.id] = { b1: {}, b2: {} };
+        sentMembers[m.id] = false;
+      });
+      const scenarios = {};
+      SCENARIOS.forEach(s => { scenarios[s.id] = { picks: [], comment: "" }; });
+      return {
+        evaluator: "",
+        evalMode: "",
+        phase: "welcome", // welcome | member | scenario | summary | done
+        memberIdx: 0,
+        scenarioIdx: 0,
+        profiles,
+        sentMembers,
+        scenarios
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return Object.assign(def, parsed, {
+          sentMembers: Object.assign(def.sentMembers, parsed.sentMembers || {})
+        });
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function isMemberComplete(id) {
+      const p = state.profiles[id];
+      return p && Object.keys(p.b1).length >= BLOCK1_QUESTIONS.length;
+    }
+
+    async function sendOneMember(memberId) {
+      const payload = {
+        type: "evaluation_croisee_personne",
+        sheet: "Evaluation_Croisee_MG_LZ",
+        timestamp: new Date().toISOString(),
+        evaluator: state.evaluator,
+        targetMember: memberId,
+        data: state.profiles[memberId]
+      };
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      state.sentMembers[memberId] = true;
+      saveState();
+      showToast(`✓ ${memberId} envoyé directement`);
+    }
+
+    const appCard = document.getElementById("appCard");
+    const header = document.getElementById("header");
+    const evalLabel = document.getElementById("evalLabel");
+    const stepBadge = document.getElementById("stepBadge");
+    const progressFill = document.getElementById("progressFill");
+
+    function updateHeader() {
+      if (state.phase === "welcome" || state.phase === "done") {
+        header.style.display = "none";
+        return;
+      }
+      header.style.display = "block";
+      const sentCount = MEMBERS.filter(m => state.sentMembers[m.id]).length;
+      evalLabel.textContent = `Évaluateur : ${state.evaluator || "—"} • ${sentCount}/${MEMBERS.length} envoyés`;
+      const totalSteps = MEMBERS.length + SCENARIOS.length + 1;
+      let current = 1;
+      if (state.phase === "member") current = state.memberIdx + 1;
+      else if (state.phase === "scenario") current = MEMBERS.length + state.scenarioIdx + 1;
+      else if (state.phase === "summary") current = totalSteps;
+      stepBadge.textContent = `${current} / ${totalSteps}`;
+      progressFill.style.width = `${Math.round((current / totalSteps) * 100)}%`;
+    }
+
+    function render() {
+      updateHeader();
+      if (state.phase === "welcome") renderWelcome();
+      else if (state.phase === "member") renderMember();
+      else if (state.phase === "scenario") renderScenario();
+      else if (state.phase === "summary") renderSummary();
+      else renderDone();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderWelcome() {
+      appCard.innerHTML = `
+        <span class="section-tag">Spécialité FuV &bull; Évaluation croisée</span>
+        <h2>Vision croisée du groupe FuV</h2>
+        <p class="desc">
+          <strong>Envoi direct automatique :</strong> dès qu'une personne est complétée, tu peux l'envoyer immédiatement (bouton vert) sans attendre la fin. À la fin, un bouton envoie tout le reste d'un seul coup.
+        </p>
+        <div class="q-label">Qui remplit ce questionnaire ?</div>
+        <div class="eval-picker" style="grid-template-columns: repeat(3, 1fr);">
+          <button class="eval-btn ${state.evaluator === "MG" ? "selected" : ""}" data-eval="MG">MG (Chef FuV)</button>
+          <button class="eval-btn ${state.evaluator === "LZ" ? "selected" : ""}" data-eval="LZ">LZ (N°2 FuV)</button>
+          <button class="eval-btn ${state.evalMode === "other" ? "selected" : ""}" data-eval="OTHER">Autre (initiales)</button>
+        </div>
+        <div class="q-group" id="otherEvalGroup" style="display:${(state.evalMode === "other" || (state.evaluator && state.evaluator !== "MG" && state.evaluator !== "LZ")) ? "block" : "none"};">
+          <div class="q-label">Saisis tes initiales (pour jouer le jeu)</div>
+          <input type="text" id="customEval" maxlength="6" placeholder="Ex : HP, MB, KC..." value="${(state.evaluator && state.evaluator !== "MG" && state.evaluator !== "LZ") ? state.evaluator : ""}" style="min-height:42px;text-transform:uppercase;font-weight:700;" />
+        </div>
+        <div id="wErr"></div>
+        <div class="nav-bar">
+          <button class="btn btn-primary" id="startBtn">Commencer / Reprendre &rarr;</button>
+        </div>
+      `;
+      appCard.querySelectorAll(".eval-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.eval;
+          if (val === "OTHER") {
+            state.evalMode = "other";
+            if (state.evaluator === "MG" || state.evaluator === "LZ") state.evaluator = "";
+          } else {
+            state.evalMode = val;
+            state.evaluator = val;
+          }
+          saveState();
+          renderWelcome();
+          if (val === "OTHER") {
+            const inp = document.getElementById("customEval");
+            if (inp) inp.focus();
+          }
+        });
+      });
+      document.getElementById("startBtn").addEventListener("click", () => {
+        const customInput = document.getElementById("customEval");
+        const custom = customInput ? customInput.value.trim().toUpperCase() : "";
+        if (state.evalMode === "other" || custom) state.evaluator = custom;
+        if (!state.evaluator) {
+          document.getElementById("wErr").innerHTML = `<div class="error-msg">Sélectionne MG, LZ ou clique sur « Autre » puis saisis tes initiales.</div>`;
+          return;
+        }
+        state.phase = "member";
+        saveState();
+        render();
+      });
+    }
+
+    function renderMember() {
+      const m = MEMBERS[state.memberIdx];
+      const p = state.profiles[m.id];
+      const isSent = !!state.sentMembers[m.id];
+
+      const pillsHtml = MEMBERS.map((mem, idx) => {
+        const cls = ["pill"];
+        if (idx === state.memberIdx) cls.push("active");
+        else if (state.sentMembers[mem.id]) cls.push("sent");
+        else if (isMemberComplete(mem.id)) cls.push("done");
+        return `<button class="${cls.join(" ")}" data-midx="${idx}">${mem.id}${state.sentMembers[mem.id] ? " ✓" : ""}</button>`;
+      }).join("");
+
+      const b1Html = BLOCK1_QUESTIONS.map(q => {
+        const val = p.b1[q.key];
+        if (q.type === "scale") {
+          return `
+            <div class="q-group">
+              <div class="q-label">${q.label}</div>
+              ${q.sub ? `<div class="q-sub">${q.sub}</div>` : ""}
+              <div class="scale-row">
+                ${[1,2,3,4,5].map(n => `<button class="scale-btn ${val === n ? "selected" : ""}" data-b1="${q.key}" data-val="${n}">${n}</button>`).join("")}
+              </div>
+              <div class="scale-hints"><span>1 = ${q.low}</span><span>5 = ${q.high}</span></div>
+            </div>
+          `;
+        }
+        return `
+          <div class="q-group">
+            <div class="q-label">${q.label}</div>
+            ${q.sub ? `<div class="q-sub">${q.sub}</div>` : ""}
+            <div class="chips">
+              ${q.options.map(opt => `<button class="chip ${val === opt ? "selected" : ""}" data-b1="${q.key}" data-val="${encodeURIComponent(opt)}">${opt}</button>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const b2Html = BLOCK2_QUESTIONS.map(q => `
+        <div class="q-group">
+          <div class="q-label">${q.label}</div>
+          <textarea data-b2="${q.key}" placeholder="${q.placeholder}">${p.b2[q.key] || ""}</textarea>
+        </div>
+      `).join("");
+
+      appCard.innerHTML = `
+        <span class="section-tag">Membre ${state.memberIdx + 1} / ${MEMBERS.length}</span>
+        ${isSent ? `<span class="sent-badge">✓ Déjà envoyé</span>` : ""}
+        <h2>${m.id} — ${m.role}</h2>
+        <div class="member-pills">${pillsHtml}</div>
+        <h3>Bloc 1 — Critères structurés (10 questions)</h3>
+        ${b1Html}
+        <h3>Bloc 2 — Réponses libres &amp; signaux faibles (6 questions)</h3>
+        ${b2Html}
+        <div id="mErr"></div>
+        <div class="nav-bar">
+          <button class="btn btn-secondary" id="prevBtn">&larr; Précédent</button>
+          <button class="btn btn-success" id="sendAndNextBtn">${state.memberIdx < MEMBERS.length - 1 ? `Envoyer ${m.id} &amp; suivant &rarr;` : `Envoyer ${m.id} &amp; passer aux situations &rarr;`}</button>
+        </div>
+      `;
+
+      appCard.querySelectorAll(".pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.memberIdx = Number(btn.dataset.midx);
+          saveState();
+          render();
+        });
+      });
+      appCard.querySelectorAll("[data-b1]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.b1;
+          const raw = btn.dataset.val;
+          p.b1[key] = /^\d+$/.test(raw) ? Number(raw) : decodeURIComponent(raw);
+          state.sentMembers[m.id] = false; // modifié depuis le dernier envoi
+          saveState();
+          renderMember();
+        });
+      });
+      appCard.querySelectorAll("[data-b2]").forEach(ta => {
+        ta.addEventListener("input", () => {
+          p.b2[ta.dataset.b2] = ta.value;
+          state.sentMembers[m.id] = false;
+          saveState();
+        });
+      });
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        if (state.memberIdx > 0) state.memberIdx--;
+        else state.phase = "welcome";
+        saveState();
+        render();
+      });
+      document.getElementById("sendAndNextBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("sendAndNextBtn");
+        btn.disabled = true;
+        btn.textContent = `Envoi de ${m.id}...`;
+        try {
+          await sendOneMember(m.id);
+        } catch (err) {
+          document.getElementById("mErr").innerHTML = `<div class="error-msg">Erreur réseau sur ${m.id}, les données restent sauvegardées en local.</div>`;
+        }
+        if (state.memberIdx < MEMBERS.length - 1) state.memberIdx++;
+        else { state.phase = "scenario"; state.scenarioIdx = 0; }
+        saveState();
+        render();
+      });
+    }
+
+    function renderScenario() {
+      const s = SCENARIOS[state.scenarioIdx];
+      const sc = state.scenarios[s.id];
+
+      appCard.innerHTML = `
+        <span class="section-tag">Bloc 3 — Mise en situation ${state.scenarioIdx + 1} / ${SCENARIOS.length}</span>
+        <h2>${s.title}</h2>
+        <p class="desc">${s.desc}</p>
+        <div class="q-group">
+          <div class="q-label">Choisis 1 à 2 personnes dans le groupe (${sc.picks.length} / 2)</div>
+          <div class="chips">
+            ${MEMBERS.map(m => `<button class="chip ${sc.picks.includes(m.id) ? "selected" : ""}" data-pick="${m.id}">${m.id}</button>`).join("")}
+          </div>
+          <div id="scErr"></div>
+        </div>
+        <div class="q-group">
+          <div class="q-label">Pourquoi ce choix ? (optionnel, 1 phrase)</div>
+          <textarea id="scComment" placeholder="Ex : Garde son calme et fait le lien avec les autres services...">${sc.comment || ""}</textarea>
+        </div>
+        <div class="nav-bar">
+          <button class="btn btn-secondary" id="prevBtn">&larr; Retour</button>
+          <button class="btn btn-primary" id="nextBtn">${state.scenarioIdx < SCENARIOS.length - 1 ? "Situation suivante &rarr;" : "Voir le résumé &amp; envoyer &rarr;"}</button>
+        </div>
+      `;
+
+      appCard.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.pick;
+          const idx = sc.picks.indexOf(id);
+          if (idx > -1) sc.picks.splice(idx, 1);
+          else if (sc.picks.length < 2) sc.picks.push(id);
+          else {
+            document.getElementById("scErr").innerHTML = `<div class="error-msg">Maximum 2 choix par situation.</div>`;
+            return;
+          }
+          saveState();
+          renderScenario();
+        });
+      });
+      document.getElementById("scComment").addEventListener("input", e => {
+        sc.comment = e.target.value;
+        saveState();
+      });
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        if (state.scenarioIdx > 0) state.scenarioIdx--;
+        else { state.phase = "member"; state.memberIdx = MEMBERS.length - 1; }
+        saveState();
+        render();
+      });
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        if (state.scenarioIdx < SCENARIOS.length - 1) state.scenarioIdx++;
+        else state.phase = "summary";
+        saveState();
+        render();
+      });
+    }
+
+    function renderSummary() {
+      const sentCount = MEMBERS.filter(m => state.sentMembers[m.id]).length;
+      const scenariosFilled = SCENARIOS.filter(s => state.scenarios[s.id].picks.length > 0).length;
+
+      appCard.innerHTML = `
+        <span class="section-tag">Dernière étape</span>
+        <h2>Résumé avant envoi final — ${state.evaluator}</h2>
+        <p class="desc">Appuie sur le bouton vert pour envoyer l'intégralité du questionnaire (les profils + les 10 situations) directement vers ton Google Sheets.</p>
+        <div class="summary-grid">
+          <div class="stat-box"><div class="stat-num">${sentCount} / ${MEMBERS.length}</div><div class="stat-lbl">Profils déjà envoyés</div></div>
+          <div class="stat-box"><div class="stat-num">${scenariosFilled} / ${SCENARIOS.length}</div><div class="stat-lbl">Situations répondues</div></div>
+        </div>
+        <div id="subErr"></div>
+        <div class="nav-bar" style="flex-direction:column;">
+          <button class="btn btn-success" id="submitBtn" style="width:100%;">Envoyer mes réponses maintenant</button>
+          <button class="btn btn-secondary" id="backEditBtn" style="width:100%;">&larr; Retourner modifier</button>
+        </div>
+      `;
+
+      document.getElementById("backEditBtn").addEventListener("click", () => {
+        state.phase = "scenario";
+        state.scenarioIdx = SCENARIOS.length - 1;
+        render();
+      });
+
+      document.getElementById("submitBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        btn.textContent = "Envoi en cours...";
+        try {
+          await fetch(SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              type: "evaluation_croisee_mg_lz",
+              sheet: "Evaluation_Croisee_MG_LZ",
+              timestamp: new Date().toISOString(),
+              evaluator: state.evaluator,
+              profiles: state.profiles,
+              scenarios: state.scenarios
+            })
+          });
+          MEMBERS.forEach(m => { state.sentMembers[m.id] = true; });
+          state.phase = "done";
+          saveState();
+          render();
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Envoyer mes réponses maintenant";
+          document.getElementById("subErr").innerHTML = `<div class="error-msg">Erreur réseau. Vérifie ta connexion et réessaie.</div>`;
+        }
+      });
+    }
+
+    function renderDone() {
+      appCard.innerHTML = `
+        <div style="text-align:center;padding:18px 8px;">
+          <div style="font-size:46px;margin-bottom:10px;">✅</div>
+          <h2>Merci ${state.evaluator} !</h2>
+          <p class="desc">Toutes tes réponses ont bien été envoyées pour la spécialité FuV.</p>
+          <button class="btn btn-secondary" id="reopenBtn">Revoir / modifier mes réponses</button>
+        </div>
+      `;
+      document.getElementById("reopenBtn").addEventListener("click", () => {
+        state.phase = "summary";
+        saveState();
+        render();
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

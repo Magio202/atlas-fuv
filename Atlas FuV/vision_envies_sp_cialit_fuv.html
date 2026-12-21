@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vision &amp; Envies — Spécialité FuV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            ember: {
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+            },
+            slatebase: {
+              950: '#0b0f17',
+              900: '#111827',
+              850: '#151d2e',
+              800: '#1c2538',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0f17;
+      background-image:
+        radial-gradient(circle at 85% 8%, rgba(249, 115, 22, 0.16), transparent 36%),
+        radial-gradient(circle at 12% 90%, rgba(239, 68, 68, 0.09), transparent 38%),
+        linear-gradient(180deg, #0b0f17 0%, #111827 100%);
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Smooth Typeform-like step transitions */
+    .step-enter {
+      animation: stepIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Subtle ember glow on active cards */
+    .option-card {
+      transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .option-card:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    .option-card.selected {
+      border-color: rgba(249, 115, 22, 0.9);
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.18) 0%, rgba(239, 68, 68, 0.06) 100%);
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35), 0 8px 24px -8px rgba(249, 115, 22, 0.35);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+
+    /* Toast animation */
+    .toast-show {
+      animation: toastIn 0.25s ease forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ember-500/30 selection:text-amber-200">
+
+  <!-- Top Header & Progress Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-slatebase-950/75 border-b border-white/5">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Inline Ember Icon -->
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-ember-500 via-orange-500 to-red-500 flex items-center justify-center shadow-lg shadow-ember-500/25 shrink-0">
+          <svg class="w-4 h-4 text-slatebase-950" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.7 2.1c.2 2.4-1.3 4.3-2.6 5.8-1.4 1.6-2.6 3.1-2.6 5.4 0 2.7 2.1 5 4.8 5.2-1.1-.8-1.7-2-1.7-3.4 0-1.5.9-2.8 1.9-3.9.4 1.6 1.5 2.7 2.1 3.9.4.8.6 1.6.4 2.6 1.6-.9 2.7-2.6 2.7-4.6 0-3.3-2.4-5.4-3.3-7.4-.5-1.1-.8-2.3-.7-3.6z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <p class="text-sm font-bold tracking-tight text-slate-100 leading-tight truncate">Vision &amp; Envies — Spécialité FuV</p>
+          <p class="text-[11px] font-medium text-amber-400/90 leading-tight">Feu Urbain &amp; Ventilation</p>
+        </div>
+      </div>
+
+      <span id="step-counter" class="hidden text-xs font-semibold text-slate-400 bg-white/5 border border-white/10 px-2.5 py-1 rounded-full shrink-0">
+        1 / 11
+      </span>
+    </div>
+
+    <!-- Animated Progress Bar -->
+    <div class="h-1 w-full bg-white/5 overflow-hidden">
+      <div id="progress-bar" class="h-full bg-gradient-to-r from-red-500 via-ember-500 to-amber-400 transition-all duration-300 ease-out" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 flex flex-col justify-center w-full max-w-xl mx-auto px-4 py-6 sm:py-10">
+    <div id="app-view" class="w-full"></div>
+  </main>
+
+  <!-- Sticky Bottom Navigation (shown during questions) -->
+  <footer id="nav-footer" class="hidden sticky bottom-0 z-30 backdrop-blur-md bg-slatebase-950/85 border-t border-white/5">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button
+        id="btn-prev"
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Précédent
+      </button>
+
+      <div class="hidden sm:block text-xs text-slate-500 font-medium">
+        Entrée ↵ pour continuer
+      </div>
+
+      <button
+        id="btn-next"
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl text-sm font-bold text-slatebase-950 bg-gradient-to-r from-ember-500 to-amber-400 hover:from-ember-400 hover:to-amber-300 shadow-lg shadow-ember-500/25 transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
+      >
+        <span id="btn-next-label">Suivant</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-ember-500/40 text-sm font-semibold text-amber-100 shadow-2xl shadow-black/60 backdrop-blur-md">
+    <span id="toast-message">Info</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA DEFINITION — 10 FuV Poles & 11 Questions (Initials collected on Page 1)
+    // =========================================================================
+
+    const POLES = [
+      { id: 'instruction', label: 'Instruction & transmission terrain' },
+      { id: 'ingenierie', label: 'Création de modules / scénarios / supports (ingénierie pédagogique)' },
+      { id: 'veille', label: 'Veille technique & technologique' },
+      { id: 'materiel', label: 'Matériel, tests & logistique' },
+      { id: 'qualite', label: 'Contrôle qualité, normes & dossiers' },
+      { id: 'recrutement', label: 'Recrutement / repérage de futurs spécialistes' },
+      { id: 'coordination', label: 'Coordination, plannings & suivi administratif' },
+      { id: 'partenariats', label: 'Partenariats & échanges externes' },
+      { id: 'retex', label: "Analyse d'interventions & RETEX" },
+      { id: 'terrain', label: 'Expérimentation / bricolage / terrain brut' }
+    ];
+
+    const QUESTIONS = [
+      {
+        id: 'q1',
+        number: 1,
+        type: 'single_pole',
+        required: true,
+        title: "Ton activité n°1",
+        subtitle: "Celle qui te donne le plus d'énergie dans la spécialité FuV.",
+        excludeFrom: []
+      },
+      {
+        id: 'q2',
+        number: 2,
+        type: 'single_pole',
+        required: true,
+        title: "Ton activité n°2",
+        subtitle: "Celle que tu aimes aussi beaucoup.",
+        excludeFrom: ['q1']
+      },
+      {
+        id: 'q3',
+        number: 3,
+        type: 'single_pole',
+        required: true,
+        title: "L'activité que tu préférerais laisser à d'autres si possible",
+        subtitle: "Choisis celle que tu confierais le plus volontiers.",
+        excludeFrom: ['q1', 'q2']
+      },
+      {
+        id: 'q4',
+        number: 4,
+        type: 'single',
+        required: true,
+        title: "Sur un nouveau projet FuV, où es-tu le plus utile au départ ?",
+        subtitle: "Choisis ce qui te vient le plus naturellement.",
+        options: [
+          { code: 'A', label: 'Lancer des pistes et tester vite' },
+          { code: 'B', label: 'Structurer le cadre, le matériel et les étapes' },
+          { code: 'C', label: 'Vérifier les risques, la conformité et les détails' },
+          { code: 'D', label: 'Fédérer, expliquer et faire adhérer' }
+        ]
+      },
+      {
+        id: 'q5',
+        number: 5,
+        type: 'single',
+        required: true,
+        title: "En cas de désaccord technique, ta réaction la plus naturelle ?",
+        subtitle: "Il n'y a pas de bonne ou de mauvaise réponse.",
+        options: [
+          { code: 'A', label: 'Trancher avec des faits et défendre mon point de vue' },
+          { code: 'B', label: 'Tester les deux options sur le terrain' },
+          { code: 'C', label: 'Écouter les deux côtés et chercher un compromis' },
+          { code: 'D', label: 'Laisser décider le responsable ou la majorité' }
+        ]
+      },
+      {
+        id: 'q6',
+        number: 6,
+        type: 'single',
+        required: true,
+        title: "Pour la préparation d'une FoCo (scénarios, matériel, timing, consignes), tu te situes plutôt où ?",
+        subtitle: "Ce qui correspond le mieux à ta façon de fonctionner.",
+        options: [
+          { code: 'A', label: "J'anticipe tôt (trame, check-lists, sécurité calées avant le jour J)" },
+          { code: 'B', label: "Je pose les grandes lignes et j'ajuste en direct avec l'équipe" },
+          { code: 'C', label: 'Je gère mon bloc/atelier et je fais confiance aux autres pour le reste' },
+          { code: 'D', label: "Je suis surtout efficace dans l'adaptation de dernière minute" }
+        ]
+      },
+      {
+        id: 'q7',
+        number: 7,
+        type: 'multi',
+        required: true,
+        maxSelect: 2,
+        title: "En binôme (FoCo ou terrain), qu'est-ce qui est indispensable pour toi ?",
+        subtitle: "Sélectionne jusqu'à 2 choix maximum.",
+        options: [
+          { code: 'FIAB', label: 'Fiabilité et respect des engagements' },
+          { code: 'FRANC', label: 'Franchise et communication directe' },
+          { code: 'AUTO', label: 'Autonomie (chacun son périmètre)' },
+          { code: 'AMBI', label: 'Bonne humeur et fluidité relationnelle' },
+          { code: 'TECH', label: 'Rigueur technique / précision' }
+        ]
+      },
+      {
+        id: 'q8',
+        number: 8,
+        type: 'textarea',
+        required: false,
+        title: "Une chose que le groupe fait déjà très bien",
+        subtitle: "En une phrase courte.",
+        placeholder: "Ex : L'entraide et l'ambiance pendant les exercices...",
+        maxLength: 220
+      },
+      {
+        id: 'q9',
+        number: 9,
+        type: 'textarea',
+        required: false,
+        title: "Une seule chose à changer demain si tu avais carte blanche",
+        subtitle: "En une phrase courte.",
+        placeholder: "Ex : Caler les plannings FoCo un peu plus tôt...",
+        maxLength: 220
+      },
+      {
+        id: 'q10',
+        number: 10,
+        type: 'text',
+        required: false,
+        title: "Tes domaines hors pompiers qui t'animent",
+        subtitle: "Bricolage, sport, tech, gestion, etc.",
+        placeholder: "Ex : Bricolage, trail, mécanique...",
+        maxLength: 180
+      },
+      {
+        id: 'q11',
+        number: 11,
+        type: 'single',
+        required: true,
+        title: "Sur une journée chargée avec de la fatigue, de quoi as-tu le plus besoin ?",
+        subtitle: "Dernière question avant ton résumé.",
+        options: [
+          { code: 'A', label: 'Un cadre clair et des consignes nettes' },
+          { code: 'B', label: "De l'autonomie sur mon bloc" },
+          { code: 'C', label: "Du soutien et de la cohésion d'équipe" },
+          { code: 'D', label: 'Une pause courte pour décrocher' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+
+    // -1 = Welcome (Page 1), 0..10 = Questions (Q1..Q11), 11 = Summary, 12 = Sent Confirmation
+    let currentStep = -1;
+    const answers = {
+      initials: '',
+      q1: '',
+      q2: '',
+      q3: '',
+      q4: '',
+      q5: '',
+      q6: '',
+      q7: [],
+      q8: '',
+      q9: '',
+      q10: '',
+      q11: ''
+    };
+    let autoAdvanceTimer = null;
+
+    const appView = document.getElementById('app-view');
+    const navFooter = document.getElementById('nav-footer');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnNextLabel = document.getElementById('btn-next-label');
+    const stepCounter = document.getElementById('step-counter');
+    const progressBar = document.getElementById('progress-bar');
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+
+    function getPoleLabel(id) {
+      const p = POLES.find(item => item.id === id);
+      return p ? p.label : '—';
+    }
+
+    function getOptionLabel(qId, code) {
+      const q = QUESTIONS.find(item => item.id === qId);
+      if (!q || !q.options) return '—';
+      const opt = q.options.find(o => o.code === code);
+      return opt ? opt.label : '—';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden', 'toast-show');
+      void toast.offsetWidth;
+      toast.classList.add('toast-show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function isStepValid(stepIndex) {
+      const q = QUESTIONS[stepIndex];
+      if (!q) return true;
+      const val = answers[q.id];
+      if (!q.required) return true;
+      if (q.type === 'multi') return Array.isArray(val) && val.length >= 1 && val.length <= q.maxSelect;
+      return String(val || '').trim().length > 0;
+    }
+
+    function updateChrome() {
+      const total = QUESTIONS.length;
+      if (currentStep === -1) {
+        stepCounter.classList.add('hidden');
+        navFooter.classList.add('hidden');
+        progressBar.style.width = '0%';
+      } else if (currentStep === total) {
+        stepCounter.classList.remove('hidden');
+        stepCounter.textContent = 'Résumé';
+        navFooter.classList.add('hidden');
+        progressBar.style.width = '100%';
+      } else if (currentStep > total) {
+        stepCounter.classList.remove('hidden');
+        stepCounter.textContent = 'Envoyé';
+        navFooter.classList.add('hidden');
+        progressBar.style.width = '100%';
+      } else {
+        stepCounter.classList.remove('hidden');
+        stepCounter.textContent = `${currentStep + 1} / ${total}`;
+        navFooter.classList.remove('hidden');
+        const pct = Math.round(((currentStep + 1) / total) * 100);
+        progressBar.style.width = `${pct}%`;
+        btnPrev.disabled = currentStep === 0;
+        btnNext.disabled = !isStepValid(currentStep);
+        btnNextLabel.textContent = currentStep === total - 1 ? 'Voir le résumé' : 'Suivant';
+      }
+    }
+
+    function goToStep(step) {
+      clearTimeout(autoAdvanceTimer);
+      currentStep = step;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // RENDERERS
+    // =========================================================================
+
+    function renderWelcome() {
+      const hasInitials = answers.initials.trim().length > 0;
+      appView.innerHTML = `
+        <section class="step-enter bg-slatebase-900/80 border border-white/10 rounded-3xl p-6 sm:p-9 shadow-2xl shadow-black/50 backdrop-blur-md">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ember-500/15 border border-ember-500/30 text-amber-300 text-xs font-semibold mb-5">
+            <span class="w-1.5 h-1.5 rounded-full bg-ember-500 animate-pulse"></span>
+            Spécialité FuV • 3 à 5 min
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight mb-3">
+            Vision &amp; Envies — Spécialité FuV
+          </h1>
+
+          <p class="text-slate-300 text-base leading-relaxed mb-7">
+            3 à 5 min pour mieux répartir les rôles, la préparation des <span class="text-amber-300 font-semibold">FoCo</span> et les binômes au sein de la spécialité.
+          </p>
+
+          <div class="mb-6">
+            <label for="initials-input" class="block text-sm font-semibold text-slate-200 mb-2">
+              Signe avec tes initiales
+            </label>
+            <input
+              id="initials-input"
+              type="text"
+              maxlength="8"
+              value="${escapeHtml(answers.initials)}"
+              placeholder="Ex : HP, MG, LZ"
+              autocomplete="off"
+              class="w-full px-4 py-4 rounded-2xl bg-slatebase-950/90 border border-white/15 focus:border-ember-500 focus:ring-2 focus:ring-ember-500/25 outline-none text-white placeholder-slate-500 text-lg font-bold uppercase tracking-widest transition"
+            />
+          </div>
+
+          <button
+            id="btn-start"
+            type="button"
+            ${hasInitials ? '' : 'disabled'}
+            class="w-full py-4 px-6 rounded-2xl text-base font-extrabold text-slatebase-950 bg-gradient-to-r from-ember-500 via-orange-400 to-amber-400 hover:brightness-110 shadow-xl shadow-ember-500/25 transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
+          >
+            Commencer
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </section>
+      `;
+
+      const input = document.getElementById('initials-input');
+      const btnStart = document.getElementById('btn-start');
+
+      input.addEventListener('input', () => {
+        answers.initials = input.value.toUpperCase();
+        input.value = answers.initials;
+        btnStart.disabled = answers.initials.trim().length === 0;
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && answers.initials.trim().length > 0) {
+          e.preventDefault();
+          goToStep(0);
+        }
+      });
+
+      btnStart.addEventListener('click', () => {
+        if (answers.initials.trim().length > 0) goToStep(0);
+      });
+    }
+
+    function renderQuestion(index) {
+      const q = QUESTIONS[index];
+      let inputHtml = '';
+
+      if (q.type === 'text') {
+        const val = escapeHtml(answers[q.id] || '');
+        inputHtml = `
+          <div class="mt-2">
+            <input
+              id="q-input"
+              type="text"
+              value="${val}"
+              maxlength="${q.maxLength || 180}"
+              placeholder="${escapeHtml(q.placeholder || '')}"
+              autocomplete="off"
+              class="w-full px-4 py-4 rounded-2xl bg-slatebase-950/90 border border-white/15 focus:border-ember-500 focus:ring-2 focus:ring-ember-500/25 outline-none text-white placeholder-slate-500 text-base sm:text-lg font-medium transition"
+            />
+            <p class="mt-2 text-xs text-slate-500">Optionnel — tu peux laisser vide et continuer.</p>
+          </div>
+        `;
+      } else if (q.type === 'textarea') {
+        const val = escapeHtml(answers[q.id] || '');
+        inputHtml = `
+          <div class="mt-2">
+            <textarea
+              id="q-input"
+              rows="3"
+              maxlength="${q.maxLength || 220}"
+              placeholder="${escapeHtml(q.placeholder || '')}"
+              class="w-full px-4 py-3.5 rounded-2xl bg-slatebase-950/90 border border-white/15 focus:border-ember-500 focus:ring-2 focus:ring-ember-500/25 outline-none text-white placeholder-slate-500 text-base leading-relaxed resize-none transition"
+            >${val}</textarea>
+            <div class="mt-1.5 flex items-center justify-between text-xs text-slate-500">
+              <span>Optionnel</span>
+              <span id="char-count">${(answers[q.id] || '').length} / ${q.maxLength || 220}</span>
+            </div>
+          </div>
+        `;
+      } else if (q.type === 'single_pole') {
+        const excludedIds = (q.excludeFrom || []).map(k => answers[k]).filter(Boolean);
+        inputHtml = `
+          <div class="grid grid-cols-1 gap-2.5 mt-2">
+            ${POLES.map((pole, idx) => {
+              const isExcluded = excludedIds.includes(pole.id);
+              const isSelected = answers[q.id] === pole.id;
+              return `
+                <button
+                  type="button"
+                  data-value="${pole.id}"
+                  ${isExcluded ? 'disabled' : ''}
+                  class="option-card w-full text-left px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3
+                    ${isSelected
+                      ? 'selected text-white'
+                      : isExcluded
+                        ? 'bg-white/[0.02] border-white/5 text-slate-600 cursor-not-allowed line-through'
+                        : 'bg-slatebase-850/90 border-white/10 hover:border-ember-500/50 hover:bg-slatebase-800 text-slate-200'
+                    }"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0
+                      ${isSelected
+                        ? 'bg-ember-500 text-slatebase-950'
+                        : isExcluded
+                          ? 'bg-white/5 text-slate-600'
+                          : 'bg-white/5 text-amber-400/90 border border-white/10'
+                      }">
+                      ${idx + 1}
+                    </span>
+                    <span class="text-sm sm:text-[15px] font-medium leading-snug">${escapeHtml(pole.label)}</span>
+                  </div>
+                  ${isExcluded
+                    ? `<span class="text-[11px] font-semibold uppercase tracking-wide text-slate-600 shrink-0 no-underline">Choisi</span>`
+                    : isSelected
+                      ? `<svg class="w-5 h-5 text-ember-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`
+                      : ''
+                  }
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'single') {
+        inputHtml = `
+          <div class="grid grid-cols-1 gap-3 mt-2">
+            ${q.options.map(opt => {
+              const isSelected = answers[q.id] === opt.code;
+              return `
+                <button
+                  type="button"
+                  data-value="${opt.code}"
+                  class="option-card w-full text-left px-4 py-4 rounded-2xl border flex items-center justify-between gap-3
+                    ${isSelected
+                      ? 'selected text-white'
+                      : 'bg-slatebase-850/90 border-white/10 hover:border-ember-500/50 hover:bg-slatebase-800 text-slate-200'
+                    }"
+                >
+                  <div class="flex items-start gap-3.5 min-w-0">
+                    <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5
+                      ${isSelected
+                        ? 'bg-ember-500 text-slatebase-950'
+                        : 'bg-white/5 text-amber-400 border border-white/10'
+                      }">
+                      ${opt.code}
+                    </span>
+                    <span class="text-sm sm:text-[15px] font-medium leading-snug">${escapeHtml(opt.label)}</span>
+                  </div>
+                  ${isSelected
+                    ? `<svg class="w-5 h-5 text-ember-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`
+                    : ''
+                  }
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'multi') {
+        const selectedArr = Array.isArray(answers[q.id]) ? answers[q.id] : [];
+        const limitReached = selectedArr.length >= q.maxSelect;
+        inputHtml = `
+          <div class="mb-3 flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-300 bg-ember-500/10 border border-ember-500/25 px-2.5 py-1 rounded-full">
+              ${selectedArr.length} / ${q.maxSelect} sélectionné(s)
+            </span>
+            ${limitReached ? `<span class="text-xs text-slate-400">Maximum atteint</span>` : ''}
+          </div>
+          <div class="grid grid-cols-1 gap-2.5">
+            ${q.options.map(opt => {
+              const isSelected = selectedArr.includes(opt.code);
+              const isDisabled = !isSelected && limitReached;
+              return `
+                <button
+                  type="button"
+                  data-value="${opt.code}"
+                  class="option-card w-full text-left px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3
+                    ${isSelected
+                      ? 'selected text-white'
+                      : isDisabled
+                        ? 'bg-slatebase-900/50 border-white/5 text-slate-500 opacity-60'
+                        : 'bg-slatebase-850/90 border-white/10 hover:border-ember-500/50 hover:bg-slatebase-800 text-slate-200'
+                    }"
+                >
+                  <span class="text-sm sm:text-[15px] font-medium leading-snug">${escapeHtml(opt.label)}</span>
+                  <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0
+                    ${isSelected
+                      ? 'bg-ember-500 border-ember-500 text-slatebase-950'
+                      : 'border-white/25 bg-white/5'
+                    }">
+                    ${isSelected ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      appView.innerHTML = `
+        <section class="step-enter bg-slatebase-900/80 border border-white/10 rounded-3xl p-5 sm:p-8 shadow-2xl shadow-black/45 backdrop-blur-md">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ember-400 mb-3">
+            <span>Q${q.number}</span>
+            <span class="text-slate-600">•</span>
+            <span class="text-slate-400 font-medium">${q.required ? 'Obligatoire' : 'Optionnel'}</span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-bold text-white leading-snug mb-2">
+            ${escapeHtml(q.title)}
+          </h2>
+          <p class="text-sm text-slate-400 leading-relaxed mb-5">
+            ${escapeHtml(q.subtitle || '')}
+          </p>
+
+          ${inputHtml}
+        </section>
+      `;
+
+      // Bind listeners
+      if (q.type === 'text' || q.type === 'textarea') {
+        const inputEl = document.getElementById('q-input');
+        inputEl.focus();
+        inputEl.addEventListener('input', () => {
+          answers[q.id] = inputEl.value;
+          const charEl = document.getElementById('char-count');
+          if (charEl) charEl.textContent = `${answers[q.id].length} / ${q.maxLength || 220}`;
+          btnNext.disabled = !isStepValid(index);
+        });
+        if (q.type === 'text') {
+          inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && isStepValid(index)) {
+              e.preventDefault();
+              goToStep(index + 1);
+            }
+          });
+        }
+      } else if (q.type === 'single_pole' || q.type === 'single') {
+        const buttons = appView.querySelectorAll('button[data-value]');
+        buttons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            const val = btn.getAttribute('data-value');
+            answers[q.id] = val;
+
+            // Clear dependent conflicts if Q1 or Q2 changes
+            if (q.id === 'q1') {
+              if (answers.q2 === val) answers.q2 = '';
+              if (answers.q3 === val) answers.q3 = '';
+            }
+            if (q.id === 'q2' && answers.q3 === val) {
+              answers.q3 = '';
+            }
+
+            renderQuestion(index);
+            updateChrome();
+
+            // Smooth auto-advance
+            clearTimeout(autoAdvanceTimer);
+            autoAdvanceTimer = setTimeout(() => {
+              if (currentStep === index) goToStep(index + 1);
+            }, 240);
+          });
+        });
+      } else if (q.type === 'multi') {
+        const buttons = appView.querySelectorAll('button[data-value]');
+        buttons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const code = btn.getAttribute('data-value');
+            const arr = Array.isArray(answers[q.id]) ? [...answers[q.id]] : [];
+            const pos = arr.indexOf(code);
+            if (pos >= 0) {
+              arr.splice(pos, 1);
+            } else if (arr.length < q.maxSelect) {
+              arr.push(code);
+            } else {
+              showToast(`Maximum ${q.maxSelect} choix.`);
+              return;
+            }
+            answers[q.id] = arr;
+            renderQuestion(index);
+            updateChrome();
+          });
+        });
+      }
+    }
+
+    function renderSummary() {
+      const q7Labels = answers.q7.map(code => {
+        const opt = QUESTIONS.find(q => q.id === 'q7').options.find(o => o.code === code);
+        return opt ? opt.label : code;
+      });
+
+      appView.innerHTML = `
+        <section class="step-enter space-y-5">
+          <!-- Summary Details Card -->
+          <div class="bg-slatebase-900/85 border border-white/10 rounded-3xl p-5 sm:p-7 shadow-2xl shadow-black/45 backdrop-blur-md">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Résumé de tes réponses</h2>
+                <p class="text-xs font-semibold text-amber-400 mt-0.5">Spécialité FuV • ${escapeHtml(answers.initials)}</p>
+              </div>
+              <button
+                id="btn-edit"
+                type="button"
+                class="text-xs font-semibold text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl transition shrink-0"
+              >
+                Modifier
+              </button>
+            </div>
+
+            <div class="divide-y divide-white/5 text-sm">
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Activité n°1</span>
+                <span class="text-white font-medium text-right">${escapeHtml(getPoleLabel(answers.q1))}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Activité n°2</span>
+                <span class="text-white font-medium text-right">${escapeHtml(getPoleLabel(answers.q2))}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">À laisser si possible</span>
+                <span class="text-slate-200 font-medium text-right">${escapeHtml(getPoleLabel(answers.q3))}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Nouveau projet</span>
+                <span class="text-white font-medium text-right">${escapeHtml(getOptionLabel('q4', answers.q4))}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Désaccord technique</span>
+                <span class="text-white font-medium text-right">${escapeHtml(getOptionLabel('q5', answers.q5))}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Préparation FoCo</span>
+                <span class="text-white font-medium text-right">${escapeHtml(getOptionLabel('q6', answers.q6))}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Binôme indispensable</span>
+                <span class="text-white font-medium text-right">${escapeHtml(q7Labels.join(' • ') || '—')}</span>
+              </div>
+              <div class="py-2.5">
+                <span class="text-slate-400 block mb-1">Ce que le groupe fait déjà très bien</span>
+                <span class="text-white">${escapeHtml(answers.q8 || '—')}</span>
+              </div>
+              <div class="py-2.5">
+                <span class="text-slate-400 block mb-1">À changer demain</span>
+                <span class="text-white">${escapeHtml(answers.q9 || '—')}</span>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Hors pompiers</span>
+                <span class="text-white font-medium text-right">${escapeHtml(answers.q10 || '—')}</span>
+              </div>
+              <div class="pt-2.5 flex justify-between gap-4">
+                <span class="text-slate-400">Besoin en cas de fatigue</span>
+                <span class="text-white font-medium text-right">${escapeHtml(getOptionLabel('q11', answers.q11))}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Single Primary Submit Button -->
+          <button
+            id="btn-submit"
+            type="button"
+            class="w-full py-4 px-6 rounded-2xl text-base font-extrabold text-slatebase-950 bg-gradient-to-r from-ember-500 via-orange-400 to-amber-400 hover:brightness-110 shadow-xl shadow-ember-500/25 transition active:scale-[0.98] flex items-center justify-center gap-2"
+          >
+            Envoyer mes réponses
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </button>
+        </section>
+      `;
+
+      document.getElementById('btn-edit').addEventListener('click', () => goToStep(0));
+      document.getElementById('btn-submit').addEventListener('click', () => {
+        goToStep(QUESTIONS.length + 1);
+      });
+    }
+
+    function renderSent() {
+      appView.innerHTML = `
+        <section class="step-enter bg-slatebase-900/85 border border-ember-500/30 rounded-3xl p-8 sm:p-10 shadow-2xl shadow-ember-500/10 text-center backdrop-blur-md">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-ember-500 via-orange-400 to-amber-400 flex items-center justify-center text-slatebase-950 shadow-lg shadow-ember-500/30 mb-5">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-3">
+            Merci, tes réponses ont bien été envoyées !
+          </h2>
+          <p class="text-sm text-slate-400">
+            Merci pour ta participation à la spécialité FuV, <span class="text-amber-300 font-semibold">${escapeHtml(answers.initials)}</span>.
+          </p>
+        </section>
+      `;
+    }
+
+    function render() {
+      updateChrome();
+      if (currentStep === -1) {
+        renderWelcome();
+      } else if (currentStep < QUESTIONS.length) {
+        renderQuestion(currentStep);
+      } else if (currentStep === QUESTIONS.length) {
+        renderSummary();
+      } else {
+        renderSent();
+      }
+    }
+
+    // Navigation Footer Events
+    btnPrev.addEventListener('click', () => {
+      if (currentStep > 0) goToStep(currentStep - 1);
+    });
+    btnNext.addEventListener('click', () => {
+      if (currentStep < QUESTIONS.length && isStepValid(currentStep)) {
+        goToStep(currentStep + 1);
+      }
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>

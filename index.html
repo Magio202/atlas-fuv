@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #07090e;
-      --panel: rgba(13, 17, 26, 0.92);
+      --panel: rgba(13, 17, 26, 0.94);
       --border: rgba(255, 255, 255, 0.12);
       --text: #eef2f7;
       --muted: #8b95a5;
@@ -122,18 +122,18 @@
     .bolt-2d {
       position: absolute; transform: translate(-50%, 50%);
       background: #141923; border: 1.5px solid #facc15; color: #facc15;
-      font-size: 12px; width: 22px; height: 22px; border-radius: 50%;
+      font-size: 11px; width: 20px; height: 20px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       z-index: 4; cursor: pointer; box-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
     }
     .bubble-2d {
       position: absolute; transform: translate(-50%, 50%);
-      width: 34px; height: 34px; border-radius: 50%;
-      border: 1.5px solid rgba(255,255,255,0.75); color: #090c12;
-      font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
-      cursor: pointer; z-index: 5; transition: transform 0.15s ease;
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.8); color: #090c12;
+      font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 5; transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .bubble-2d:hover { transform: translate(-50%, 50%) scale(1.14); z-index: 7; }
+    .bubble-2d:hover, .bubble-2d:active { transform: translate(-50%, 50%) scale(1.18); z-index: 9; box-shadow: 0 0 12px rgba(255,255,255,0.45); }
     .bubble-2d.pending { color: #e2e8f0; border-style: dashed; }
 
     /* HUD */
@@ -197,16 +197,23 @@
     .pill-hard { background: rgba(217, 83, 79, 0.22); color: #fca5a5; border: 1px solid rgba(217, 83, 79, 0.4); }
     .close-btn { float: right; padding: 2px 8px; font-size: 11px; }
 
-    /* ---- RESPONSIVE MOBILE (iPhone / Android portrait) ---- */
+    /* ---- RESPONSIVE MOBILE (bord à bord + bulles plus petites) ---- */
     @media (max-width: 820px) {
       .hud-top {
-        top: 8px; left: 8px; right: 8px; gap: 6px; flex-direction: column; align-items: stretch;
+        top: 0; left: 0; right: 0; gap: 0; flex-direction: column; align-items: stretch;
       }
-      .title-box { padding: 8px 12px; }
+      .hud-top .panel {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+        box-shadow: none;
+      }
+      .title-box { padding: 8px 12px 6px; }
       .title-box h1 { font-size: 13px; }
       .title-box p { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .controls {
-        padding: 6px 8px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 5px;
+        padding: 6px 10px 8px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 5px;
       }
       .controls::-webkit-scrollbar { display: none; }
       .controls button, .controls select { padding: 6px 9px; font-size: 11px; flex-shrink: 0; }
@@ -214,34 +221,35 @@
       /* Matrice SEALs 2D plein écran vertical + légende en dessous */
       #matrix2d-wrap {
         align-items: flex-start;
-        padding: 106px 10px 72px;
+        padding: 96px 8px 66px;
       }
       .matrix-layout {
         flex-direction: column;
         height: auto;
         max-height: none;
-        gap: 12px;
+        gap: 10px;
       }
       .matrix-box {
         flex: none;
         width: 100%;
         height: 410px;
-        padding: 20px 16px 36px 34px;
+        padding: 16px 12px 34px 32px;
       }
       #seals-side-legend {
         width: 100%;
         max-height: none;
         overflow-y: visible;
       }
-      .quad { padding: 8px 8px; font-size: 8.5px; letter-spacing: 0.03em; }
-      .axis-label-x { bottom: -25px; font-size: 9.5px; }
-      .axis-label-y { left: -34px; font-size: 9.5px; }
-      .bubble-2d { width: 28px; height: 28px; font-size: 9px; }
-      .bolt-2d { width: 18px; height: 18px; font-size: 10px; }
+      .quad { padding: 6px 6px; font-size: 8px; letter-spacing: 0.03em; }
+      .axis-label-x { bottom: -24px; font-size: 9px; }
+      .axis-label-y { left: -32px; font-size: 9px; }
+      .bubble-2d { width: 24px; height: 24px; font-size: 8.5px; }
+      .bolt-2d { width: 16px; height: 16px; font-size: 9px; }
 
       /* Légende basse compacte */
       .legend {
-        bottom: 8px; left: 8px; right: 8px; padding: 6px 10px; gap: 8px; font-size: 9.5px; justify-content: center;
+        bottom: 0; left: 0; right: 0; border-radius: 0; border-left: none; border-right: none; border-bottom: none;
+        padding: 6px 10px; gap: 10px; font-size: 9.5px; justify-content: center;
       }
       .hint-bar { display: none; }
 
@@ -547,10 +555,34 @@
       matrixGrid.querySelectorAll(".bubble-2d, .bolt-2d").forEach(el => el.remove());
       linksSvg.innerHTML = "";
       const coords = {};
+      const visibleIds = [];
       PROFILES.forEach(p => {
         if (!isVisible(p)) return;
+        visibleIds.push(p.id);
         coords[p.id] = { xPct: Math.max(7, Math.min(93, p.perf * 100)), yPct: Math.max(8, Math.min(92, p.trust * 100)) };
       });
+
+      // Anti-chevauchement pour rendre chaque bulle cliquable
+      const minDist = isMobile() ? 8.8 : 5.6;
+      for (let iter = 0; iter < 40; iter++) {
+        for (let i = 0; i < visibleIds.length; i++) {
+          for (let j = i + 1; j < visibleIds.length; j++) {
+            const a = coords[visibleIds[i]], b = coords[visibleIds[j]];
+            let dx = b.xPct - a.xPct, dy = b.yPct - a.yPct;
+            let dist = Math.hypot(dx, dy);
+            if (dist < minDist) {
+              if (dist < 0.01) { dx = Math.cos(i + j); dy = Math.sin(i + j); dist = 1; }
+              const push = (minDist - dist) * 0.5;
+              const ux = dx / dist, uy = dy / dist;
+              a.xPct = Math.max(6, Math.min(94, a.xPct - ux * push));
+              a.yPct = Math.max(7, Math.min(93, a.yPct - uy * push));
+              b.xPct = Math.max(6, Math.min(94, b.xPct + ux * push));
+              b.yPct = Math.max(7, Math.min(93, b.yPct + uy * push));
+            }
+          }
+        }
+      }
+
       LINKS.forEach(l => {
         if (!coords[l.a] || !coords[l.b]) return;
         if (l.type === "pos" && !showPos) return;
